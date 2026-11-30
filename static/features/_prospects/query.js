@@ -4,7 +4,7 @@ import { byId } from "../../_core/format.js";
 export const LEAD_COLUMNS = [
   { label: "Company", key: "company", kind: "text" },
   { label: "Contact", key: "contact_name", kind: "text" },
-  { label: "Office manager", key: "office_manager", kind: "text" },
+  { label: "Decision maker", key: "decision_maker", kind: "text" },
   { label: "Phone", key: "phone", kind: "text" },
   { label: "City", key: "city", kind: "text" },
   { label: "Tier", key: "lead_tier", kind: "text" },
@@ -82,7 +82,7 @@ export function filteredLeads() {
     const values = [
       lead.company,
       lead.contact_name,
-      lead.office_manager,
+      lead.decision_maker,
       lead.phone,
       lead.city,
       lead.lead_tier,
@@ -109,7 +109,7 @@ export function crmTableSignature() {
       lead.id,
       lead.company,
       lead.contact_name,
-      lead.office_manager,
+      lead.decision_maker,
       lead.phone,
       lead.city,
       lead.lead_tier,

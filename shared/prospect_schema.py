@@ -33,7 +33,7 @@ PROSPECT_DB_COLUMNS = (
     "archived_at",
     "company",
     "contact_name",
-    "office_manager",
+    "decision_maker",
     "phone",
     "alt_phone",
     "email",
@@ -78,7 +78,7 @@ PROSPECT_DB_COLUMNS = (
 REP_FACING_KEYS = (
     "company",
     "contact_name",
-    "office_manager",
+    "decision_maker",
     "phone",
     "alt_phone",
     "email",
@@ -129,7 +129,7 @@ WORKFLOW_KEYS = (
 # CamelCase keys for TypeScript / generated types (wire format matches snake_case in JSON API).
 CAMEL_BY_SNAKE = {
     "contact_name": "contactName",
-    "office_manager": "officeManager",
+    "decision_maker": "decisionMaker",
     "alt_phone": "altPhone",
     "lead_tier": "leadTier",
     "lead_score": "leadScore",
@@ -174,7 +174,9 @@ _HEADER_TO_FIELD = {
     "businessname": "company",
     "organization": "company",
     "organisation": "company",
-    "officemanager": "office_manager",
+    "officemanager": "decision_maker",
+    "decisionmaker": "decision_maker",
+    "dmname": "decision_maker",
     "phone": "phone",
     "phonenumber": "phone",
     "websitephone": "phone",
@@ -241,6 +243,17 @@ def map_csv_header(label: str) -> str | None:
     return None
 
 
+def normalize_legacy_lead(lead: dict) -> dict:
+    if not isinstance(lead, dict):
+        return lead
+    legacy = str(lead.get("office_manager") or "").strip()
+    if legacy and not str(lead.get("decision_maker") or "").strip():
+        lead["decision_maker"] = legacy
+    if "office_manager" in lead:
+        del lead["office_manager"]
+    return lead
+
+
 def display_name(lead: dict) -> str:
     return (
         str(lead.get("contact_name") or "").strip()
@@ -281,6 +294,9 @@ def row_from_db(record: dict) -> dict:
     if not isinstance(record, dict):
         raise ValueError("Invalid prospect row")
     lead = {key: record.get(key) for key in PROSPECT_DB_COLUMNS if key in record or key not in ("user_id",)}
+    legacy_manager = str(record.get("office_manager") or "").strip()
+    if legacy_manager and not str(lead.get("decision_maker") or "").strip():
+        lead["decision_maker"] = legacy_manager
     lead["id"] = str(record.get("id", ""))
     if record.get("user_id"):
         lead["user_id"] = str(record["user_id"])

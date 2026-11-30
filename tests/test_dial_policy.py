@@ -7,8 +7,10 @@ from shared.dial_policy import (
     dial_cap_reached,
     open_dial_lead_ids,
     pool_leads,
+    prospect_dial_target,
     repair_dial_status_for_lead,
     resolve_pool_status,
+    should_dial_alt_phone,
     unique_business_types,
 )
 from shared.infra import utc_now
@@ -31,7 +33,53 @@ def lead(**fields):
     return base
 
 
+def no_pickup_entry(*, dial_line="main", dialed_phone=""):
+    return {
+        "id": "log-1",
+        "started_at": "2026-01-01T12:00:00+00:00",
+        "ended_at": "2026-01-01T12:00:30+00:00",
+        "answered_by": "no_answer",
+        "connected": False,
+        "dial_line": dial_line,
+        "dialed_phone": dialed_phone,
+    }
+
+
 class DialPolicyTests(unittest.TestCase):
+    def test_alt_phone_after_two_main_no_pickups(self):
+        row = lead(
+            phone="+12025550123",
+            alt_phone="+12025550999",
+            call_log=[
+                no_pickup_entry(dial_line="main", dialed_phone="+12025550123"),
+                no_pickup_entry(dial_line="main", dialed_phone="+12025550123"),
+            ],
+        )
+        self.assertTrue(should_dial_alt_phone(row))
+        phone, line = prospect_dial_target(row)
+        self.assertEqual(line, "alt")
+        self.assertEqual(phone, "+12025550999")
+
+    def test_stays_on_main_after_one_no_pickup(self):
+        row = lead(
+            alt_phone="+12025550999",
+            call_log=[no_pickup_entry(dial_line="main", dialed_phone="+12025550123")],
+        )
+        self.assertFalse(should_dial_alt_phone(row))
+        phone, line = prospect_dial_target(row)
+        self.assertEqual(line, "main")
+        self.assertEqual(phone, "+12025550123")
+
+    def test_connect_resets_alt_switch(self):
+        row = lead(
+            alt_phone="+12025550999",
+            call_log=[
+                no_pickup_entry(),
+                {"ended_at": "2026-01-01T13:00:00+00:00", "answered_by": "human", "connected": True, "dial_line": "main"},
+            ],
+        )
+        self.assertFalse(should_dial_alt_phone(row))
+
     def test_pool_respects_business_type_filter(self):
         rows = [
             lead(id="pest", category="pest control", contact_name="Pest Co"),

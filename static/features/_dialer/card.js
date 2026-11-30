@@ -1,5 +1,6 @@
 import { S, state } from "../../_core/state.js";
 import { byId, dialerEl, dialerEls, setDialerText } from "../../_core/format.js";
+import { dialTargetLabel } from "../../_core/dial-target.js";
 
 export function paintWaveformCanvas(canvas, level, samples) {
   const bounds = canvas.getBoundingClientRect();
@@ -135,5 +136,10 @@ export function renderDialedProspect() {
   for (const sub of dialerEls("dialedProspectBusiness")) {
     sub.hidden = !dialedSubtitle;
     sub.textContent = dialedSubtitle;
+  }
+  const dialLabel = dialed ? dialTargetLabel(dialed) : "";
+  for (const phoneLine of dialerEls("dialedProspectPhone")) {
+    phoneLine.hidden = !dialLabel;
+    phoneLine.textContent = dialLabel;
   }
 }

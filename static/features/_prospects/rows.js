@@ -9,7 +9,7 @@ import { openTranscript } from "./transcript.js";
 const EDITABLE_TEXT_KEYS = new Set([
   "company",
   "contact_name",
-  "office_manager",
+  "decision_maker",
   "city",
   "lead_tier",
   "signal",

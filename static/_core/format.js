@@ -271,6 +271,16 @@ export function callbackCountdown(until, now = Date.now()) {
   return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+/** Human-readable scheduled callback time while waiting; empty once the callback is due. */
+export function scheduledCallbackLabel(until, now = Date.now()) {
+  const due = new Date(until || "").getTime();
+  if (Number.isNaN(due) || now >= due) return "";
+  const date = new Date(until);
+  const datePart = date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const timePart = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return `Call back ${datePart}, ${timePart}`;
+}
+
 export function crmStatusOptionText(value, lead) {
   if (value === "dialed" && lead?.status === "dialed" && lead.scheduled_until) {
     return callbackStatusText(lead);
@@ -286,9 +296,10 @@ export function agentUseStatusText(lead) {
 export function callbackStatusText(lead, now = Date.now()) {
   if (lead?.status === AGENT_USE_STATUS) return agentUseStatusText(lead);
   const label = STATUS_LABELS[lead?.status] || "New";
-  if (lead?.status !== "dialed" || !lead.scheduled_until) return label;
-  const countdown = callbackCountdown(lead.scheduled_until, now);
-  return countdown ? `${label} ${countdown}` : label;
+  if (lead?.status !== "dialed") return label;
+  if (!lead.scheduled_until) return "Callback";
+  const scheduleLabel = scheduledCallbackLabel(lead.scheduled_until, now);
+  return scheduleLabel || "Callback";
 }
 
 export function markCallback(node, lead) {
@@ -387,7 +398,7 @@ export function appendStatusPill(parent, lead) {
   pill.setAttribute("aria-label", `Status: ${STATUS_LABELS[currentStatus] || "New"}`);
   pill.textContent = callbackStatusText(lead);
   if (markCallback(pill, lead)) {
-    pill.dataset.callbackPrefix = `${STATUS_LABELS.dialed || "Dialed"} `;
+    pill.dataset.callbackPrefix = "";
   }
   parent.append(pill);
   return pill;
@@ -400,8 +411,10 @@ export function startStatusClock() {
       import("../features/pipeline.js").then((module) => module.tickPipelineTimers()).catch(() => {});
     }
     for (const node of document.querySelectorAll("[data-callback-until]")) {
-      const countdown = callbackCountdown(node.dataset.callbackUntil, now);
-      const text = `${node.dataset.callbackPrefix || "Dialed "}${countdown}`;
+      const until = node.dataset.callbackUntil;
+      const scheduleLabel = scheduledCallbackLabel(until, now);
+      const prefix = node.dataset.callbackPrefix || "";
+      const text = scheduleLabel ? `${prefix}${scheduleLabel}` : `${prefix}Callback`.trim();
       if (node.tagName === "SELECT") {
         if (node.dataset.statusMenuOpen) continue;
         const option = node.querySelector('option[value="dialed"]');

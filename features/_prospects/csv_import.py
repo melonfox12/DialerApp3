@@ -165,7 +165,7 @@ def _blank_lead():
     return {
         "company": "",
         "contact_name": "",
-        "office_manager": "",
+        "decision_maker": "",
         "phone": "",
         "alt_phone": None,
         "email": "",

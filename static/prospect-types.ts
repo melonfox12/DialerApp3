@@ -9,7 +9,7 @@ export interface Prospect {
   archivedAt: string | null;
   company: string;
   contactName: string;
-  officeManager: string;
+  decisionMaker: string;
   phone: string;
   altPhone: string | null;
   email: string;

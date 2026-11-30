@@ -7,7 +7,7 @@ create table if not exists public.prospects (
     archived_at timestamptz,
     company text not null default '',
     contact_name text not null default '',
-    office_manager text not null default '',
+    decision_maker text not null default '',
     phone text not null default '',
     alt_phone text,
     email text not null default '',

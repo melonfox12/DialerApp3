@@ -9,7 +9,7 @@ from pathlib import Path
 from features._prospects.csv_export import csv_bytes_for
 from features._prospects.csv_import import build_manual_lead, parse_csv
 from shared.infra import utc_now
-from shared.prospect_schema import active_leads
+from shared.prospect_schema import active_leads, normalize_legacy_lead
 
 PART_LINE_LIMIT = 150
 
@@ -74,10 +74,11 @@ class LocalBackend:
         with self.lock:
             try:
                 if self.path.is_dir():
-                    self.leads = read_lead_parts(self.path)
+                    self.leads = [normalize_legacy_lead(lead) for lead in read_lead_parts(self.path)]
                 elif self.path.is_file():
                     data = json.loads(self.path.read_text(encoding="utf-8"))
-                    self.leads = data if isinstance(data, list) else []
+                    raw = data if isinstance(data, list) else []
+                    self.leads = [normalize_legacy_lead(lead) for lead in raw]
             except (OSError, json.JSONDecodeError):
                 self.leads = []
             self.expire_due(save=False)

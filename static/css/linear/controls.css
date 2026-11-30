@@ -71,8 +71,19 @@
 }
 .dialer-document .crm-outcome-buttons-primary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
+}
+.dialer-document .outcome-btn-call {
+  border-color: rgba(114, 255, 114, .4);
+  background: rgba(114, 255, 114, .1);
+  color: var(--callback);
+}
+.dialer-document .outcome-btn-call:hover:not(:disabled),
+.dialer-document .outcome-btn-call[aria-expanded="true"] {
+  border-color: rgba(114, 255, 114, .65);
+  background: rgba(114, 255, 114, .18);
+  color: #90ff90;
 }
 .dialer-document .crm-outcome-buttons-booked {
   display: block;

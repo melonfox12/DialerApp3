@@ -9,6 +9,7 @@ import {
   setDialerText,
 } from "../../_core/format.js";
 import { formatPhoneNumber } from "../../_core/phone.js";
+import { dialTargetLabel, dialedNumberForLead } from "../../_core/dial-target.js";
 import { startCallTimer, stopCallTimer } from "./timer.js";
 
 export function renderCallStage(stage, target) {
@@ -20,7 +21,7 @@ export function renderCallStage(stage, target) {
   const detail = document.createElement("span");
   if (stage === "connected" && target) {
     heading.textContent = state.pickup_answered_by === "voicemail" ? "VOICEMAIL" : "LIVE";
-    const name = target.contact_name || target.company || formatPhoneNumber(target.phone) || "Prospect";
+    const name = target.contact_name || target.company || formatPhoneNumber(dialedNumberForLead(target)) || "Prospect";
     const nameElement = document.createElement("p");
     nameElement.className = "call-prospect-name";
     nameElement.textContent = name;
@@ -75,18 +76,28 @@ export function renderCallStage(stage, target) {
   } else if (stage === "dialing" || stage === "ringing") {
     const calls = state.in_flight || [];
     heading.textContent = stage === "ringing" ? "Ring in progress" : "Dialing next prospect";
-    detail.textContent = calls.map((call) => `${call.lead?.company || call.lead?.contact_name || "Prospect"} · ${call.state === "ringing" ? "Ringing" : "Dialing"}`).join(" · ") || state.last_event || "Connecting to the next prospect…";
+    detail.textContent = calls.map((call) => {
+      const name = call.lead?.company || call.lead?.contact_name || "Prospect";
+      const phase = call.state === "ringing" ? "Ringing" : "Dialing";
+      const label = dialTargetLabel(call.lead);
+      const extra = label ? ` · ${label}` : "";
+      return `${name} · ${phase}${extra}`;
+    }).join(" · ") || state.last_event || "Connecting to the next prospect…";
   } else if (stage !== "idle") {
     const next = state.next_lead;
     const clock = next ? localTimeLabel(next.timezone) : "";
     const context = next?.score_reasons;
     if (next) {
-      detail.append(`Next up: ${next.company || next.contact_name || "Prospect"} · ${formatPhoneNumber(next.phone)} · ${clock || next.timezone || "Local time unavailable"} · `);
+      const nextPhone = formatPhoneNumber(dialedNumberForLead(next));
+      const altNote = state.next_dial_line === "alt" ? " (alt phone)" : "";
+      detail.append(`Next up: ${next.company || next.contact_name || "Prospect"} · ${nextPhone}${altNote} · ${clock || next.timezone || "Local time unavailable"} · `);
       const status = document.createElement("span");
-      const countdown = next.status === "dialed" && next.scheduled_until;
-      status.dataset.callbackPrefix = "Status: Dialed ";
-      status.textContent = countdown ? `Status: ${callbackStatusText(next)}` : `Status: ${STATUS_LABELS[next.status] || "New"}`;
-      if (countdown && !context) markCallback(status, next);
+      const callbackStatus = next.status === "dialed";
+      status.dataset.callbackPrefix = "Status: ";
+      status.textContent = callbackStatus
+        ? `Status: ${callbackStatusText(next)}`
+        : `Status: ${STATUS_LABELS[next.status] || "New"}`;
+      if (callbackStatus && next.scheduled_until && !context) markCallback(status, next);
       detail.append(context ? `Context: ${context}` : status);
     } else {
       detail.textContent = "No prospects available in this queue.";

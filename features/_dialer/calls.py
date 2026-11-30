@@ -23,6 +23,7 @@ from shared.dial_policy import (
     manual_lead_blocked,
     open_dial_lead_ids,
     pool_leads,
+    prospect_dial_target,
     resolve_pool_status,
 )
 from shared.infra import utc_now
@@ -248,9 +249,11 @@ def _dial_record(call, duration, answered_by=None):
         "script_industry": call.get("script_industry") or "",
         "script_prospect_type": call.get("script_prospect_type") or "",
         "script_variation": call.get("script_variation"),
+        "dialed_phone": call.get("dialed_phone") or "",
+        "dial_line": call.get("dial_line") or "main",
     }
 
-def _new_call(state, kind, lead, slot_index=None):
+def _new_call(state, kind, lead, slot_index=None, *, dial_destination=None, dial_line=None):
     token = secrets.token_urlsafe(24)
     call = {
         "token": token,
@@ -279,6 +282,11 @@ def _new_call(state, kind, lead, slot_index=None):
     if slot_index is not None:
         call["slot_index"] = int(slot_index)
     call.update(_active_script_fields(state))
+    if kind == "prospect" and lead:
+        if not dial_destination:
+            dial_destination, dial_line = prospect_dial_target(lead)
+        call["dialed_phone"] = str(dial_destination or "")
+        call["dial_line"] = dial_line if dial_line in ("main", "alt") else "main"
     state.calls[token] = call
     _watch_token(state, token)
     if kind == "prospect":
@@ -298,6 +306,8 @@ def _new_call(state, kind, lead, slot_index=None):
                     "answered_by": "",
                     "duration_seconds": 0,
                     "transcript_lines": 0,
+                    "dialed_phone": call.get("dialed_phone") or "",
+                    "dial_line": call.get("dial_line") or "main",
                     **script_fields,
                 })
             except (KeyError, ValueError, OSError):

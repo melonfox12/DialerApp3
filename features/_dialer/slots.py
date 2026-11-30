@@ -3,6 +3,7 @@
 import threading
 
 from features._dialer import calls, rules, voice_session
+from shared.dial_policy import prospect_dial_target
 from shared.prospect_schema import display_name
 
 AGENT_LINE_CAP = 3
@@ -93,17 +94,36 @@ def _place_prospect_call(state):
         for item in selected:
             if getattr(state, "ai_agent_mode", False) and isinstance(item, tuple):
                 slot_index, lead = item
-                call = calls._new_call(state, "prospect", lead, slot_index=slot_index)
             else:
+                slot_index = None
                 lead = item
-                call = calls._new_call(state, "prospect", lead)
+            destination, dial_line = prospect_dial_target(lead)
+            if not destination:
+                state.record_activity(f"No dialable number for {display_name(lead)}", "call")
+                continue
+            if getattr(state, "ai_agent_mode", False) and isinstance(item, tuple):
+                call = calls._new_call(
+                    state, "prospect", lead,
+                    slot_index=slot_index,
+                    dial_destination=destination,
+                    dial_line=dial_line,
+                )
+            else:
+                call = calls._new_call(
+                    state, "prospect", lead,
+                    dial_destination=destination,
+                    dial_line=dial_line,
+                )
             call["caller_id"] = calls._next_caller(state)
-            launches.append((call, lead["phone"]))
+            launches.append((call, destination))
     if none_ready:
         state.record_activity("No prospect was ready to dial", "call")
     for call, destination in launches:
         name = display_name(call.get("lead") or {})
-        state.record_activity(f"Dialing {name}", "call")
+        if call.get("dial_line") == "alt":
+            state.record_activity(f"Dialing {name} (alt phone)", "call")
+        else:
+            state.record_activity(f"Dialing {name}", "call")
         calls._launch_call(state, call, destination)
     rules._flush_metrics(state)
     _schedule_calling_window_check(state)

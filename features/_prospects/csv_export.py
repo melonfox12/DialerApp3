@@ -7,7 +7,7 @@ from shared.vocabulary import canonical_status
 _CRM_EXPORT_HEADERS = [
     "Company",
     "Contact name",
-    "Office manager",
+    "Decision maker",
     "Phone",
     "Alt phone",
     "Email",
@@ -34,7 +34,7 @@ _CRM_EXPORT_HEADERS = [
 _HEADER_BY_KEY = {
     "company": "Company",
     "contact_name": "Contact name",
-    "office_manager": "Office manager",
+    "decision_maker": "Decision maker",
     "phone": "Phone",
     "alt_phone": "Alt phone",
     "email": "Email",

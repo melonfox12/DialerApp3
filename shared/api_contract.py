@@ -155,7 +155,7 @@ LEAD_KEYS = (
     "id",
     "company",
     "contact_name",
-    "office_manager",
+    "decision_maker",
     "phone",
     "alt_phone",
     "email",
@@ -272,7 +272,7 @@ class LeadRecord(TypedDict, total=False):
     id: str
     company: str
     contact_name: str
-    office_manager: str
+    decision_maker: str
     phone: str
     alt_phone: str | None
     email: str

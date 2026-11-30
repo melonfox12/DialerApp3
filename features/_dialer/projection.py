@@ -3,7 +3,13 @@
 from features._dialer import calls, voice_session
 from features._dialer.rules import clear_stale_active, dialer_stage, new_session, recent_streak
 from features import ai_agents, ai_voice_runtime
-from shared.dial_policy import global_dialer_pool, leads_for_timezone_counts, resolve_pool_status, unique_business_types
+from shared.dial_policy import (
+    global_dialer_pool,
+    leads_for_timezone_counts,
+    prospect_dial_target,
+    resolve_pool_status,
+    unique_business_types,
+)
 from features._dialer.caller_id_queue import public_queue_view, sync_dialer_caller_pool
 from shared.infra import utc_now
 from shared.prospect_schema import display_name
@@ -86,6 +92,8 @@ def public_state(state, include_leads=False):
                 "caller_id": call.get("caller_id") or "",
                 "answered_by": call.get("answered_by") or "",
                 "slot_index": call.get("slot_index"),
+                "dialed_phone": call.get("dialed_phone") or "",
+                "dial_line": call.get("dial_line") or "main",
             }
             for call in prospect_calls
         ]
@@ -162,6 +170,20 @@ def public_state(state, include_leads=False):
         "opening_script": preferences["OPENING_SCRIPT"],
     }
     view["next_lead"] = by_id.get(view.get("manual_lead_id")) or next(iter(view["pool"]), None)
+    if active_call:
+        view["active_dial_line"] = active_call.get("dial_line") or "main"
+        view["active_dialed_phone"] = active_call.get("dialed_phone") or ""
+    else:
+        view["active_dial_line"] = "main"
+        view["active_dialed_phone"] = ""
+    next_lead = view.get("next_lead")
+    if next_lead:
+        next_phone, next_line = prospect_dial_target(next_lead)
+        view["next_dial_phone"] = next_phone
+        view["next_dial_line"] = next_line
+    else:
+        view["next_dial_phone"] = ""
+        view["next_dial_line"] = "main"
     view["queue_count"] = state.queue_total if state.session else len(view["pool"])
     view["stage"] = dialer_stage(
         view["running"], view["paused"], active_call,

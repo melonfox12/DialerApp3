@@ -306,6 +306,54 @@ def _lead_company(lead):
     return lead.get("company") or lead.get("business")
 
 
+MAIN_NO_PICKUP_ALT_SWITCH = 2
+
+
+def call_log_entry_finished(entry):
+    """True when a call_log row is done (not the placeholder written at dial start)."""
+    return bool(str((entry or {}).get("ended_at") or "").strip())
+
+
+def call_log_dial_line(entry, lead):
+    line = str((entry or {}).get("dial_line") or "").strip().lower()
+    if line in ("main", "alt"):
+        return line
+    dialed = normalize_phone((entry or {}).get("dialed_phone"))
+    main = normalize_phone((lead or {}).get("phone"))
+    alt = normalize_phone((lead or {}).get("alt_phone"))
+    if dialed and alt and dialed == alt:
+        return "alt"
+    return "main"
+
+
+def should_dial_alt_phone(lead):
+    """After two finished main-line attempts with no connect, dial alt when present."""
+    alt = normalize_phone((lead or {}).get("alt_phone"))
+    if not alt:
+        return False
+    main_streak = 0
+    for entry in reversed((lead or {}).get("call_log") or []):
+        if not call_log_entry_finished(entry):
+            continue
+        if is_connected_call_log_entry(entry):
+            return False
+        if call_log_dial_line(entry, lead) == "alt":
+            return True
+        main_streak += 1
+        if main_streak >= MAIN_NO_PICKUP_ALT_SWITCH:
+            return True
+    return False
+
+
+def prospect_dial_target(lead):
+    """Return (e164, dial_line) for the next outbound attempt on this prospect."""
+    main = normalize_phone((lead or {}).get("phone"))
+    alt = normalize_phone((lead or {}).get("alt_phone"))
+    if should_dial_alt_phone(lead) and alt:
+        return alt, "alt"
+    return main or "", "main"
+
+
 def contact_keys(lead):
     """Phone and person keys used to dedupe the auto-dial pool."""
     keys = set()

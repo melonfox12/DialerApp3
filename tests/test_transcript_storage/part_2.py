@@ -21,7 +21,7 @@ class Part2:
         self.assertEqual(next(csv.reader(StringIO(decoded)))[:6], [
             "Company",
             "Contact name",
-            "Office manager",
+            "Decision maker",
             "Phone",
             "Alt phone",
             "Email",

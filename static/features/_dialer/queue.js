@@ -1,6 +1,7 @@
 import { state } from "../../_core/state.js";
 import { dialerEls, prospectDisplayName } from "../../_core/format.js";
 import { formatPhoneNumber } from "../../_core/phone.js";
+import { dialTargetLabel } from "../../_core/dial-target.js";
 
 export function renderQueueStrip() {
   const lines = dialLines();
@@ -20,16 +21,16 @@ export function renderQueueStrip() {
 function dialLines() {
   const shown = [];
   const seen = new Set();
-  const add = (lead, tone) => {
+  const add = (lead, tone, call = null) => {
     const source = titledProspect(lead);
     if (!source?.id || seen.has(source.id) || shown.length >= 3) return;
     seen.add(source.id);
-    shown.push({ lead: source, tone });
+    shown.push({ lead: source, tone, call });
   };
   if (state.active_lead) add(state.active_lead, "live");
   for (const call of state.in_flight || []) {
     const tone = call.lead_id === state.active_lead?.id ? "live" : call.state === "ringing" ? "ringing" : "dialing";
-    add(call.lead || { id: call.lead_id }, tone);
+    add(call.lead || { id: call.lead_id }, tone, call);
   }
   for (const lead of state.pool || []) add(lead, "next");
   if (!shown.length && state.next_lead) add(state.next_lead, "next");
@@ -57,6 +58,13 @@ function prospectCard(line) {
     count.className = "queue-reviews";
     count.textContent = reviews;
     card.append(count);
+  }
+  const altLabel = dialTargetLabel(line.lead);
+  if (altLabel) {
+    const phone = document.createElement("span");
+    phone.className = "queue-dial-target";
+    phone.textContent = altLabel;
+    card.append(phone);
   }
   const status = document.createElement("span");
   status.className = "power-line-state";

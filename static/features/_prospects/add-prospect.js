@@ -7,7 +7,7 @@ import { render } from "../../core.js";
 const STANDARD_FIELDS = [
   ["company", "Company", "text", ""],
   ["contact_name", "Contact name", "text", ""],
-  ["office_manager", "Office manager", "text", ""],
+  ["decision_maker", "Decision maker", "text", ""],
   ["category", "Category", "text", "pest control"],
   ["city", "City", "text", ""],
   ["state", "State", "text", ""],
@@ -109,7 +109,7 @@ async function saveProspect() {
     const result = await postJson("/api/leads", {
       company: fieldValue("company"),
       contact_name: fieldValue("contact_name"),
-      office_manager: fieldValue("office_manager"),
+      decision_maker: fieldValue("decision_maker"),
       category: fieldValue("category"),
       city: fieldValue("city"),
       state: fieldValue("state"),
