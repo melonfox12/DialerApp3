@@ -1,5 +1,7 @@
 export const state = {
   leads: [],
+  leads_pagination: null,
+  state_options: [],
   pipeline_steps: [],
   pipeline_revision: 0,
   archived_dials: [],

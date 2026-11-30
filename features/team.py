@@ -71,7 +71,7 @@ def _today_metrics(metrics_store):
     }
 
 
-def _roster_row(client, runtime, org_id, member_row, profiles, presence_by_user):
+def _roster_row(client, runtime, org_id, member_row, profiles, presence_by_user, viewer_dialer=None):
     user_id = str(member_row.get("user_id") or "")
     status = str(member_row.get("status") or "")
     contact = _member_contact(client, user_id, member_row, profiles)
@@ -82,7 +82,7 @@ def _roster_row(client, runtime, org_id, member_row, profiles, presence_by_user)
     account = _browser_live_account(runtime, user_id)
     if account:
         live_dialer = account.dialer
-        view = account.dialer.live_state()
+        view = live_dialer.live_state()
         live = {
             "stage": view.get("stage") or "idle",
             "running": bool(view.get("running")),
@@ -91,6 +91,8 @@ def _roster_row(client, runtime, org_id, member_row, profiles, presence_by_user)
             "active_lead_id": view.get("active_lead_id") or "",
         }
         online = True
+    if not live_dialer and viewer_dialer:
+        live_dialer = app_usage.live_dialer_for_member(runtime, viewer_dialer, user_id)
     row = {
         "user_id": user_id,
         "email": contact["email"],
@@ -127,7 +129,10 @@ def roster_payload(runtime, dialer):
     user_ids = [str(row["user_id"]) for row in members if row.get("user_id")]
     profiles = org_storage.get_profiles(client, user_ids)
     presence_by_user = org_storage.list_presence_for_org(client, org_id)
-    roster = [_roster_row(client, runtime, org_id, row, profiles, presence_by_user) for row in members]
+    roster = [
+        _roster_row(client, runtime, org_id, row, profiles, presence_by_user, viewer_dialer=dialer)
+        for row in members
+    ]
     return {
         "org_id": org_id,
         "org_name": membership.get("org_name") or "",
@@ -153,14 +158,17 @@ def member_live_payload(runtime, dialer, member_user_id):
     org.assert_can_view_member(client, dialer.account_user_id, membership, member_user_id)
     target = str(member_user_id)
     presence = org_storage.list_presence_for_org(client, membership["org_id"]).get(target) or {}
+    live_dialer = app_usage.live_dialer_for_member(runtime, dialer, target)
+    if live_dialer and client:
+        app_usage.hydrate_app_usage_state(live_dialer, presence, client=client, user_id=target)
     account = _browser_live_account(runtime, target)
-    if account:
-        app_usage.hydrate_app_usage_state(account.dialer, presence, client=client, user_id=target)
-        view = account.dialer.live_state()
+    if live_dialer:
+        view = live_dialer.live_state()
         active = view.get("active_lead") or {}
+        online = account.client_is_online() if account else target == str(getattr(dialer, "account_user_id", "") or "")
         return {
             "user_id": target,
-            "online": True,
+            "online": bool(online),
             "source": "live",
             "stage": view.get("stage") or "idle",
             "running": bool(view.get("running")),
@@ -169,7 +177,7 @@ def member_live_payload(runtime, dialer, member_user_id):
             "active_lead_id": view.get("active_lead_id") or "",
             "active_lead_name": active.get("name") or active.get("contact_name") or "",
             "session_stats": view.get("session_stats") or {},
-            "app_usage": app_usage.app_usage_for_view(presence, account.dialer),
+            "app_usage": app_usage.app_usage_for_view(presence, live_dialer),
         }
     return {
         "user_id": target,

@@ -3,7 +3,13 @@ import unittest
 from pathlib import Path
 
 from features.call_scripts import CallScriptsStore, panel_payload
-from shared.vocabulary import DEFAULT_CALL_SCRIPT_INDUSTRY, DEFAULT_CALL_SCRIPT_PROSPECT_TYPE, DEFAULT_CALL_SCRIPT_VARIATION
+from shared.call_script_defaults import default_call_script_body
+from shared.vocabulary import (
+    DEFAULT_CALL_SCRIPT_INDUSTRY,
+    DEFAULT_CALL_SCRIPT_PROSPECT_TYPE,
+    DEFAULT_CALL_SCRIPT_VARIATION,
+    browser_vocabulary,
+)
 
 
 class CallScriptsTests(unittest.TestCase):
@@ -34,6 +40,29 @@ class CallScriptsTests(unittest.TestCase):
             self.assertEqual(payload["industry"], DEFAULT_CALL_SCRIPT_INDUSTRY)
             self.assertEqual(payload["prospect_type"], DEFAULT_CALL_SCRIPT_PROSPECT_TYPE)
             self.assertEqual(payload["variation"], DEFAULT_CALL_SCRIPT_VARIATION)
+
+    def test_panel_payload_includes_builtin_default_body(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = CallScriptsStore(crm_path=Path(directory) / "crm.json")
+            payload = panel_payload(store, None)
+            expected = default_call_script_body(
+                DEFAULT_CALL_SCRIPT_INDUSTRY,
+                DEFAULT_CALL_SCRIPT_PROSPECT_TYPE,
+                DEFAULT_CALL_SCRIPT_VARIATION,
+            )
+            self.assertIn("{{first_name}}", payload["body"])
+            self.assertIn("Opener", payload["body"])
+            self.assertEqual(payload["body"], expected)
+
+    def test_browser_vocabulary_exposes_default_script_body(self):
+        vocab = browser_vocabulary()
+        expected = default_call_script_body(
+            DEFAULT_CALL_SCRIPT_INDUSTRY,
+            DEFAULT_CALL_SCRIPT_PROSPECT_TYPE,
+            DEFAULT_CALL_SCRIPT_VARIATION,
+        )
+        self.assertEqual(vocab.get("defaultCallScriptBody"), expected)
+        self.assertIn("{{first_name}}", vocab["defaultCallScriptBody"])
 
     def test_legacy_local_key_maps_to_variation_one(self):
         with tempfile.TemporaryDirectory() as directory:

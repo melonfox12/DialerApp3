@@ -198,6 +198,32 @@ class ProspectStore:
             lead["days_since_signal"] = days_since_signal(lead)
         return leads
 
+    def list_page(self, offset, limit, *, status="all", state_code=""):
+        """Paged CRM rows for the Prospects table (server filters status + state)."""
+        offset = max(0, int(offset))
+        limit = max(1, min(200, int(limit)))
+        raw = self.backend.fetch_page(offset, limit, status=status, state_code=state_code)
+        leads = []
+        for lead in raw["rows"]:
+            if is_dial_archive_storage_lead(lead) or is_dial_records_storage_lead(lead):
+                continue
+            if lead.get("archived_at"):
+                continue
+            lead["status"] = canonical_status(lead.get("status"))
+            lead["days_since_signal"] = days_since_signal(lead)
+            leads.append(lead)
+        total = int(raw.get("total", offset + len(leads)))
+        has_more = raw.get("has_more")
+        if has_more is None:
+            has_more = offset + len(leads) < total
+        return {
+            "leads": leads,
+            "offset": offset,
+            "limit": limit,
+            "total": total,
+            "has_more": has_more,
+        }
+
     def repair_dial_statuses(self):
         """Undo wrongful closed-by-cap statuses and align dial-cap classification."""
         counts = {"to_new": 0, "to_closed": 0}

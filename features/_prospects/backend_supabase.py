@@ -154,6 +154,33 @@ class SupabaseBackend:
                 leads[index] = lead
         self._touch()
 
+    def fetch_page(self, offset, limit, *, status="all", state_code=""):
+        offset = max(0, int(offset))
+        limit = max(1, min(200, int(limit)))
+        params = self._scope({
+            "select": "*",
+            "archived_at": "is.null",
+            "order": "lead_tier.asc,lead_score.desc.nullslast,signal_date.desc.nullslast",
+            "limit": str(limit),
+            "offset": str(offset),
+        })
+        if status and status != "all":
+            params["status"] = f"eq.{status}"
+        if state_code:
+            params["state"] = f"eq.{state_code.strip().upper()}"
+        rows = self.client.request("GET", "prospects", params) or []
+        leads = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            leads.append(row_from_db(row))
+        has_more = len(leads) >= limit
+        return {
+            "rows": leads,
+            "total": offset + len(leads),
+            "has_more": has_more,
+        }
+
     def remove(self, lead_id):
         with self.lock:
             archived_at = utc_now().isoformat()

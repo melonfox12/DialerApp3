@@ -45,6 +45,20 @@ function prospectCard(line) {
   const name = document.createElement("strong");
   name.textContent = prospectDisplayName(line.lead);
   card.append(name);
+  const company = prospectCompany(line.lead);
+  if (company) {
+    const business = document.createElement("span");
+    business.className = "queue-company";
+    business.textContent = company;
+    card.append(business);
+  }
+  const industry = prospectIndustry(line.lead);
+  if (industry) {
+    const type = document.createElement("span");
+    type.className = "queue-industry";
+    type.textContent = industry;
+    card.append(type);
+  }
   const place = prospectPlace(line.lead);
   if (place) {
     const where = document.createElement("span");
@@ -111,6 +125,14 @@ function prospectPlace(lead) {
   const region = locationOf(lead, "state");
   if (city && region) return `${city}, ${region}`;
   return city || region;
+}
+
+function prospectCompany(lead) {
+  return String(lead?.company || "").trim();
+}
+
+function prospectIndustry(lead) {
+  return String(lead?.category || lead?.business_type || "").trim();
 }
 
 function reviewCount(lead) {

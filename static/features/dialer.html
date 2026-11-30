@@ -108,21 +108,37 @@
                     <h3 id="callScriptTitle">Script</h3>
                     <span id="callScriptSaveState" class="prospect-notes-save-state" aria-live="polite"></span>
                   </div>
-                  <div class="call-script-filters">
-                    <label class="call-script-filter">
-                      <span class="call-script-filter-label">Industry</span>
-                      <select id="callScriptIndustry" class="call-script-select" aria-label="Industry"></select>
-                    </label>
-                    <label class="call-script-filter">
-                      <span class="call-script-filter-label">Prospect type</span>
-                      <select id="callScriptProspectType" class="call-script-select" aria-label="Prospect type"></select>
-                    </label>
-                    <label class="call-script-filter">
-                      <span class="call-script-filter-label">Variation</span>
-                      <select id="callScriptVariation" class="call-script-select" aria-label="Script variation"></select>
+                  <div class="call-script-toolbar">
+                    <div class="call-script-mode" role="group" aria-label="Script mode">
+                      <button type="button" id="callScriptModeSimple" class="call-script-mode-btn" data-mode="simple" aria-pressed="true">Simple</button>
+                      <button type="button" id="callScriptModeAdvanced" class="call-script-mode-btn" data-mode="advanced" aria-pressed="false">Advanced</button>
+                    </div>
+                    <label class="call-script-show-toggle">
+                      <input type="checkbox" id="callScriptDisplayToggle" checked>
+                      <span>Show script</span>
                     </label>
                   </div>
-                  <textarea id="callScriptEditor" class="call-script-editor" rows="14" placeholder="Type your script here…" spellcheck="true"></textarea>
+                  <details id="callScriptFiltersBlock" class="call-script-filters-block" hidden>
+                    <summary class="call-script-filters-summary">Advanced script settings</summary>
+                    <div class="call-script-filters">
+                      <label class="call-script-filter">
+                        <span class="call-script-filter-label">Industry</span>
+                        <select id="callScriptIndustry" class="call-script-select" aria-label="Industry"></select>
+                      </label>
+                      <label class="call-script-filter">
+                        <span class="call-script-filter-label">Prospect type</span>
+                        <select id="callScriptProspectType" class="call-script-select" aria-label="Prospect type"></select>
+                      </label>
+                      <label class="call-script-filter">
+                        <span class="call-script-filter-label">Variation</span>
+                        <select id="callScriptVariation" class="call-script-select" aria-label="Script variation"></select>
+                      </label>
+                    </div>
+                  </details>
+                  <div class="call-script-surface">
+                    <div id="callScriptFormatted" class="call-script-formatted" role="document" aria-label="Formatted call script" tabindex="0" hidden></div>
+                    <textarea id="callScriptEditor" class="call-script-editor" rows="14" placeholder="Type your script here…" spellcheck="true"></textarea>
+                  </div>
                 </section>
               </div>
                 </div>

@@ -9,6 +9,7 @@ import { bindAnalytics } from "./features/analytics.js";
 import "./features/pipeline.js";
 import { bindWorkflow } from "./features/workflow.js";
 import { bindAddProspect, bindCsv, bindDialogs, bindProspectMenu, bindProspects } from "./features/prospects.js";
+import { loadMoreProspects, resetProspectsTable } from "./features/_prospects/pagination.js";
 import { bindSettings } from "./features/settings.js";
 import { arcadeSensory, startArcade } from "./features/arcade.js";
 import { byId, setDialerText, startStatusClock } from "./_core/format.js";
@@ -28,8 +29,9 @@ bindTeam();
 bindAnalytics();
 bindCsv();
 byId("searchInput").addEventListener("input", renderTable);
-byId("statusFilter").addEventListener("change", renderTable);
-byId("stateFilter").addEventListener("change", renderTable);
+byId("statusFilter").addEventListener("change", () => { void resetProspectsTable(); });
+byId("stateFilter").addEventListener("change", () => { void resetProspectsTable(); });
+byId("loadMoreProspectsButton")?.addEventListener("click", () => { void loadMoreProspects(); });
 for (const id of ["minTotalReviews", "maxTotalReviews", "minRecentReviews"]) {
   byId(id).addEventListener("input", renderTable);
 }

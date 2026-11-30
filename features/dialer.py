@@ -14,6 +14,7 @@ from features._dialer._call_events import ended, pickup, transcript
 from features._dialer import calls, rules, slots, timing
 from features._dialer.state import DialerState
 from features._dialer.twilio import TokenIndex, TwilioError
+from shared.vocabulary import CRM_TABLE_PAGE_SIZE
 
 __all__ = ["Dialer", "ROUTES", "TokenIndex", "TwilioError"]
 
@@ -241,7 +242,19 @@ def get_state(request):
 def get_leads(request):
     try:
         _maybe_run_nov5_static_callback_migration(request)
-        request.send_json(200, request.account.dialer.leads_catalog())
+        parsed = urllib.parse.parse_qs(urllib.parse.urlsplit(request.path).query)
+        offset = max(0, int((parsed.get("offset") or ["0"])[0]))
+        limit = max(1, min(200, int((parsed.get("limit") or [str(CRM_TABLE_PAGE_SIZE)])[0])))
+        status_filter = (parsed.get("status") or ["all"])[0] or "all"
+        state_filter = (parsed.get("state") or [""])[0] or ""
+        catalog = projection.leads_catalog_page(
+            request.account.dialer,
+            offset=offset,
+            limit=limit,
+            status_filter=status_filter,
+            state_filter=state_filter,
+        )
+        request.send_json(200, catalog)
     except OSError as exc:
         request.report_storage_error(exc)
 

@@ -39,9 +39,12 @@ def parse_iso(value):
 
 def _rollover_seconds(row, key_field, seconds_field, current_key):
     stored = str(row.get(key_field) or "").strip()
+    seconds = max(0, int(row.get(seconds_field) or 0))
+    if not stored:
+        return seconds
     if stored != current_key:
         return 0
-    return max(0, int(row.get(seconds_field) or 0))
+    return seconds
 
 
 def empty_state(now=None):
@@ -152,12 +155,16 @@ def apply_tick(state, *, delta_seconds, now=None, online_gap_seconds=None):
         state["app_today_date"] = today.isoformat()
         state["app_today_seconds"] = 0
 
-    if str(state.get("app_week_key") or "") != week_key:
+    stored_week = str(state.get("app_week_key") or "").strip()
+    if stored_week != week_key:
         state["app_week_key"] = week_key
-        state["app_week_seconds"] = 0
-    if str(state.get("app_month_key") or "") != month_key:
+        if stored_week:
+            state["app_week_seconds"] = 0
+    stored_month = str(state.get("app_month_key") or "").strip()
+    if stored_month != month_key:
         state["app_month_key"] = month_key
-        state["app_month_seconds"] = 0
+        if stored_month:
+            state["app_month_seconds"] = 0
 
     gap = online_gap_seconds
     if gap is None:
@@ -252,6 +259,21 @@ def hydrate_app_usage_state(dialer, presence_row, *, client=None, user_id=None):
         except OSError:
             pass
     dialer._app_usage_state = state_from_presence(row or {})
+
+
+def live_dialer_for_member(runtime, viewer_dialer, target_user_id):
+    """In-memory usage tick source for a roster member (viewer counts for self)."""
+    target = str(target_user_id or "")
+    viewer = str(getattr(viewer_dialer, "account_user_id", "") or "")
+    account = None
+    sessions = getattr(runtime, "sessions", None) if runtime else None
+    if sessions:
+        account = sessions.get(target)
+    if account and account.client_is_online():
+        return account.dialer
+    if target and viewer and target == viewer:
+        return viewer_dialer
+    return None
 
 
 def merged_usage_state(presence_row, dialer=None):

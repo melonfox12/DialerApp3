@@ -4,6 +4,7 @@ import json
 import threading
 from pathlib import Path
 
+from shared.call_script_defaults import apply_default_body_if_empty
 from shared.vocabulary import (
     CALL_SCRIPT_INDUSTRIES,
     CALL_SCRIPT_INDUSTRY_KEYS,
@@ -57,13 +58,18 @@ def panel_payload(store, user_id, industry=None, prospect_type=None, variation=N
             "industry": industry,
             "prospect_type": prospect_type,
             "variation": variation,
-            "body": "",
+            "body": apply_default_body_if_empty("", industry, prospect_type, variation),
         }
     prefs = store.load_prefs(user_id)
     industry = _normalize_industry(industry or prefs.get("industry"))
     prospect_type = _normalize_prospect_type(prospect_type or prefs.get("prospect_type"))
     variation = _normalize_variation(variation if variation is not None else prefs.get("variation"))
-    body = store.load_body(user_id, industry, prospect_type, variation)
+    body = apply_default_body_if_empty(
+        store.load_body(user_id, industry, prospect_type, variation),
+        industry,
+        prospect_type,
+        variation,
+    )
     return {
         "industries": [{"key": key, "label": label} for key, label in CALL_SCRIPT_INDUSTRIES],
         "prospect_types": [{"key": key, "label": label} for key, label in CALL_SCRIPT_PROSPECT_TYPES],
@@ -359,7 +365,11 @@ def get_call_script(request):
     dialer = request.account.dialer
     store = getattr(dialer, "call_scripts_store", None)
     user_id = getattr(dialer, "account_user_id", None)
-    request.send_json(200, panel_payload(store, user_id))
+    try:
+        payload = panel_payload(store, user_id)
+    except OSError:
+        payload = panel_payload(None, user_id)
+    request.send_json(200, payload)
 
 
 def post_call_script(request, data):

@@ -65,10 +65,12 @@ LEADS_CATALOG_KEYS = (
     "dials_version",
     "global_dialer_pool",
     "leads",
+    "leads_pagination",
     "leads_version",
     "pipeline_revision",
     "pipeline_steps",
     "pool",
+    "state_options",
     "timezone_groups",
 )
 

@@ -13,6 +13,8 @@ STATUSES = (
     {"key": "closed", "label": "Closed", "color": "--red", "className": "negative"},
 )
 STATUS_KEYS = tuple(item["key"] for item in STATUSES)
+# Default CRM table page size (GET /api/leads).
+CRM_TABLE_PAGE_SIZE = 50
 # CRM table, imports, and dialer (subset for in-call buttons: STATUS_CALL_OUTCOME).
 CRM_STATUS_KEYS = STATUS_KEYS
 CRM_STATUS_LABELS = {item["key"]: item["label"] for item in STATUSES}
@@ -427,6 +429,8 @@ def canonical_status(status):
 
 
 def browser_vocabulary():
+    from shared.call_script_defaults import default_call_script_body
+
     return {
         "statuses": [dict(item) for item in STATUSES],
         "crmStatusKeys": list(CRM_STATUS_KEYS),
@@ -470,6 +474,11 @@ def browser_vocabulary():
         "defaultCallScriptIndustry": DEFAULT_CALL_SCRIPT_INDUSTRY,
         "defaultCallScriptProspectType": DEFAULT_CALL_SCRIPT_PROSPECT_TYPE,
         "defaultCallScriptVariation": DEFAULT_CALL_SCRIPT_VARIATION,
+        "defaultCallScriptBody": default_call_script_body(
+            DEFAULT_CALL_SCRIPT_INDUSTRY,
+            DEFAULT_CALL_SCRIPT_PROSPECT_TYPE,
+            DEFAULT_CALL_SCRIPT_VARIATION,
+        ),
     }
 
 

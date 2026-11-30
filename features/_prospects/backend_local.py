@@ -169,6 +169,28 @@ class LocalBackend:
     def bump_revision(self):
         self.revision += 1
 
+    def fetch_page(self, offset, limit, *, status="all", state_code=""):
+        from shared.vocabulary import canonical_status
+
+        offset = max(0, int(offset))
+        limit = max(1, min(200, int(limit)))
+        rows = active_leads(self.snapshot())
+        if status and status != "all":
+            rows = [lead for lead in rows if canonical_status(lead.get("status")) == status]
+        if state_code:
+            wanted = state_code.strip().upper()
+            rows = [
+                lead for lead in rows
+                if str(lead.get("state") or "").strip().upper() == wanted
+            ]
+        total = len(rows)
+        page = [dict(lead) for lead in rows[offset : offset + limit]]
+        return {
+            "rows": page,
+            "total": total,
+            "has_more": offset + len(page) < total,
+        }
+
     def remove(self, lead_id):
         with self.lock:
             lead = next((item for item in self.leads if item["id"] == lead_id), None)

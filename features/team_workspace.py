@@ -194,9 +194,11 @@ def member_analytics_payload(runtime, dialer, member_user_id, span="today", time
     today_row = snap.get("today") or {}
     series = snap.get("daily") or []
     session_stats = {}
-    account = runtime.sessions.get(target) if getattr(runtime, "sessions", None) else None
-    if account and account.client_is_online():
-        session_stats = account.dialer.live_state().get("session_stats") or {}
+    from features import app_usage
+
+    live_dialer = app_usage.live_dialer_for_member(runtime, dialer, target)
+    if live_dialer:
+        session_stats = live_dialer.live_state().get("session_stats") or {}
     activity_bars = _activity_for_span(span, session_stats, today_row, series)
     since = _since_for_span(span)
     dispositions = _dispositions(client, org_id, target, since.isoformat())
@@ -218,13 +220,18 @@ def member_analytics_payload(runtime, dialer, member_user_id, span="today", time
             presence = org_storage.list_presence_for_org(client, org_id).get(target) or {}
         except OSError:
             presence = {}
-    from features import app_usage
-
-    if account and client:
-        app_usage.hydrate_app_usage_state(account.dialer, presence, client=client, user_id=target)
-    app = app_usage.app_usage_for_view(presence, account.dialer if account else None)
+    if live_dialer and client:
+        app_usage.hydrate_app_usage_state(live_dialer, presence, client=client, user_id=target)
+    app = app_usage.app_usage_for_view(presence, live_dialer)
     usage_summary = app_usage.usage_summary_from_app_payload(app)
-    usage_summary["live_online"] = bool(account and account.client_is_online())
+    account = runtime.sessions.get(target) if getattr(runtime, "sessions", None) else None
+    usage_summary["live_online"] = bool(
+        live_dialer
+        and (
+            (account and account.client_is_online())
+            or target == str(getattr(dialer, "account_user_id", "") or "")
+        )
+    )
     return {
         "user_id": target,
         "span": span,

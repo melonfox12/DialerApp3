@@ -169,13 +169,25 @@ export function renderTable() {
   appendLeadRows(body, leads, renderTable);
   const empty = byId("emptyState");
   empty.classList.toggle("visible", leads.length === 0);
-  empty.querySelector("h2").textContent = state.leads.length === 0 ? "Your CRM starts here" : "No matching prospects";
-  empty.querySelector("p").textContent = state.leads.length === 0
+  const crmTotal = state.counts?.total ?? 0;
+  const noCrm = crmTotal === 0 && state.leads.length === 0;
+  empty.querySelector("h2").textContent = noCrm ? "Your CRM starts here" : "No matching prospects";
+  empty.querySelector("p").textContent = noCrm
     ? "Import a CSV or add a prospect to start your workspace."
     : "Change the search or filters to see more rows.";
-  byId("crmTable").hidden = state.leads.length === 0;
-  const summary = `${leads.length} of ${state.leads.length} prospect${state.leads.length === 1 ? "" : "s"}`;
+  byId("crmTable").hidden = noCrm;
+  const filterActive = byId("statusFilter")?.value !== "all" || Boolean(byId("stateFilter")?.value);
+  const loaded = state.leads.length;
+  let summary = filterActive
+    ? `${leads.length} shown · ${loaded} loaded`
+    : `${leads.length} shown · ${loaded} of ${crmTotal}`;
+  if (state.leads_pagination?.has_more) summary += " · more available";
   setText("tableSummary", selectedLeadIds.size ? `${selectedLeadIds.size} selected · ${summary}` : summary);
+  const loadMore = byId("loadMoreProspectsButton");
+  if (loadMore) {
+    loadMore.hidden = !state.leads_pagination?.has_more;
+    loadMore.textContent = `Load ${state.leads_pagination?.limit || 50} more`;
+  }
   const deleteButton = byId("deleteSelectedButton");
   deleteButton.hidden = selectedLeadIds.size === 0;
   deleteButton.textContent = `Delete ${selectedLeadIds.size} selected`;

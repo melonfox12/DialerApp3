@@ -10,7 +10,8 @@ from shared.vocabulary import DEFAULT_USAGE_TIMELINE_MINUTES, USAGE_EVENT_KINDS,
 
 def client_for_dialer(dialer):
     crm = getattr(dialer, "crm", None)
-    return getattr(crm, "client", None)
+    backend = getattr(crm, "backend", None) if crm else None
+    return getattr(backend, "client", None)
 
 
 def _org_context(dialer):

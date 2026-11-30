@@ -52,7 +52,9 @@ export function syncStateFilter() {
   const select = byId("stateFilter");
   if (!select) return;
   const current = select.value;
-  const states = [...new Set(state.leads.map((lead) => locationText(lead, "state")).filter(Boolean))];
+  const states = state.state_options?.length
+    ? [...state.state_options]
+    : [...new Set(state.leads.map((lead) => locationText(lead, "state")).filter(Boolean))];
   states.sort((left, right) => left.localeCompare(right, undefined, { sensitivity: "base" }));
   const wanted = ["", ...states];
   const existing = [...select.options].map((option) => option.value);

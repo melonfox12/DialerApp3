@@ -85,9 +85,10 @@ function usageSummaryPreferringStored(apiSummary, member, live) {
   }
   const liveApi = Number(fromApi.live_session_minutes);
   const liveRoster = Number(fromMember.live_session_minutes);
-  if (!Number.isFinite(liveApi) || liveApi <= 0) {
-    if (Number.isFinite(liveRoster) && liveRoster > 0) merged.live_session_minutes = liveRoster;
-  }
+  merged.live_session_minutes = Math.max(
+    Number.isFinite(liveApi) ? liveApi : 0,
+    Number.isFinite(liveRoster) ? liveRoster : 0,
+  );
   return merged;
 }
 

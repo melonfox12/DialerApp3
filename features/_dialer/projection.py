@@ -49,9 +49,7 @@ def crm_catalog(state, leads=None):
     }
 
 
-def leads_catalog(state):
-    """Full CRM table payload for GET /api/leads."""
-    catalog = crm_catalog(state)
+def _attach_catalog_sidecars(state, catalog):
     archive = getattr(state, "dial_archive", None)
     if archive is not None:
         catalog["archived_dials"] = archive.snapshot()
@@ -70,6 +68,31 @@ def leads_catalog(state):
         in_flight = len([call for call in state.in_flight.values() if call["kind"] == "prospect"])
     catalog["counts"]["calling"] = in_flight
     return catalog
+
+
+def leads_catalog(state):
+    """Full CRM table payload for GET /api/leads."""
+    catalog = crm_catalog(state)
+    return _attach_catalog_sidecars(state, catalog)
+
+
+def leads_catalog_page(state, *, offset=0, limit=50, status_filter="all", state_filter=""):
+    """Dialer pool metadata plus one page of prospect rows for the Prospects table."""
+    all_leads = state.crm.snapshot()
+    catalog = crm_catalog(state, leads=all_leads)
+    page = state.crm.list_page(offset, limit, status=status_filter, state_code=state_filter)
+    catalog["leads"] = page["leads"]
+    catalog["leads_pagination"] = {
+        "offset": page["offset"],
+        "limit": page["limit"],
+        "has_more": page["has_more"],
+    }
+    catalog["state_options"] = sorted({
+        str(lead.get("state") or "").strip()
+        for lead in all_leads
+        if str(lead.get("state") or "").strip()
+    })
+    return _attach_catalog_sidecars(state, catalog)
 
 
 def public_state(state, include_leads=False):

@@ -116,6 +116,21 @@ class AppUsageLogicTests(unittest.TestCase):
         self.assertGreaterEqual(payload["app_seconds_month"], 14400)
         self.assertEqual(payload["app_seconds_session"], 15)
 
+    def test_empty_period_key_keeps_seconds(self):
+        today = app_usage.utc_today()
+        row = {
+            "app_week_key": "",
+            "app_week_seconds": 500,
+            "app_month_key": "",
+            "app_month_seconds": 900,
+            "app_today_date": today.isoformat(),
+            "app_today_seconds": 60,
+            "last_seen_at": app_usage.utc_now().isoformat(),
+        }
+        state = app_usage.state_from_presence(row)
+        self.assertEqual(state["app_week_seconds"], 500)
+        self.assertEqual(state["app_month_seconds"], 900)
+
     def test_week_rollover_clears_stale_bucket(self):
         today = app_usage.utc_today()
         row = {
