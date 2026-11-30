@@ -1,0 +1,146 @@
+    <main>
+      <section id="crmView" class="view active-view" aria-labelledby="pageTitle">
+        <header class="page-heading">
+          <h1 id="pageTitle" class="page-title">Dialer</h1>
+          <button id="headingImportButton" class="button button-secondary heading-import-button" type="button" hidden>Import CSV</button>
+        </header>
+
+        <div class="dashboard-stack">
+          <div class="dashboard-top-row">
+            <section id="dialerTabPanel" class="dialer-run-panel dialer-workspace dashboard-tab-panel" role="tabpanel" aria-labelledby="dialerTabButton liveTitle" tabindex="0">
+              <div class="dialer-workspace-main">
+              <div class="dialer-document">
+                <div class="issue-meta">
+                  <span class="live-indicator"><i></i><span id="liveLabel">Standby</span></span>
+                  <span id="lineCount" class="line-count">0 of 0 dialed</span>
+                  <div id="callerIdLine" class="caller-id-line" hidden>Caller ID <span></span></div>
+                  <div class="dialer-pool-filter"><select id="dialerPoolStatusFilter" class="dialer-pool-status-select" aria-label="Dial prospects with CRM status"></select><select id="dialerBusinessTypeFilter" class="dialer-business-type-select" aria-label="Dial prospects by industry"></select><div class="caller-id-queue-menu" id="dialerCallerIdQueueMenu"><button id="dialerCallerIdQueueButton" class="caller-id-queue-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="dialerCallerIdQueuePanel" aria-label="Caller ID queue"><span id="dialerCallerIdQueueSummary" class="caller-id-queue-summary">Caller IDs</span></button><div id="dialerCallerIdQueuePanel" class="caller-id-queue-panel" role="dialog" aria-labelledby="dialerCallerIdQueueButton" hidden><ul id="dialerCallerIdQueueList" class="caller-id-queue-list"></ul></div></div></div>
+                </div>
+
+                <section class="queue-strip" aria-label="Call queue">
+                  <div id="activeCall" class="power-lines"></div>
+                </section>
+                <p id="dialerIssueLede" class="issue-lede">Three lines dial at once. The first answer stays on the line.</p>
+
+                <div class="session-momentum" aria-label="Current session progress">
+                  <div class="session-goal">
+                    <div><span>Session</span><strong id="sessionGoalLabel">0 / 20 conversations</strong><span id="sessionHalfway" class="session-halfway" hidden>Halfway</span><p id="sessionStreak" class="session-streak" hidden></p></div>
+                    <div id="sessionGoalTrack" class="goal-track" role="progressbar" aria-label="Session conversation goal" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="sessionGoalProgress"></span></div>
+                  </div>
+                  <div id="breakNudge" class="break-nudge" hidden><span>Good work. Consider a 5-minute break.</span><button id="breakDismissButton" class="button button-quiet" type="button">Dismiss</button></div>
+                </div>
+                <div id="dialerMessage" class="dialer-message" role="status" hidden></div>
+                <h2 id="liveTitle" class="visually-hidden">Call desk</h2>
+
+                <div class="dialer-controls" data-controls="idle">
+                  <button id="startButton" class="button button-primary" type="button"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.8v8.4L13 8 6 3.8Z"/></svg>Start dialing<kbd>Space</kbd></button>
+                  <button id="stopButton" class="button button-quiet" type="button" disabled hidden>Stop</button>
+                </div>
+
+                <section class="crm-status" aria-labelledby="crmStatusLabel">
+                  <div class="outcome-label" id="crmStatusLabel">CRM status <span id="crmStatusTarget"></span></div>
+                  <div id="crmStatusButtons" class="outcome-buttons crm-outcome-buttons" role="group" aria-label="CRM status"></div>
+                </section>
+
+                <section id="callStage" class="call-stage" data-stage="idle" aria-live="off" tabindex="0" aria-label="Call stage"></section>
+                <section id="arcadeViewport" class="arcade-viewport" aria-label="Call feedback" aria-live="off" hidden>
+                  <div class="arcade-reels" aria-hidden="true">
+                    <div class="arcade-reel-window"><div class="arcade-reel-rotor"></div></div>
+                    <div class="arcade-reel-window"><div class="arcade-reel-rotor"></div></div>
+                    <div class="arcade-reel-window"><div class="arcade-reel-rotor"></div></div>
+                  </div>
+                  <div class="arcade-feedback">
+                    <span id="arcadeStatus" role="status" aria-live="polite">Preparing next call</span>
+                    <strong id="arcadeValue" aria-live="off" hidden></strong>
+                  </div>
+                </section>
+                <span id="stageAnnouncer" class="visually-hidden" role="status" aria-live="polite"></span>
+                <div id="advanceControls" class="advance-controls" hidden>
+                  <p id="autoAdvance" class="auto-advance" hidden></p>
+                </div>
+
+              <details id="callMonitorDisclosure" class="call-monitor-disclosure" open>
+                <summary class="call-monitor-summary">
+                  <span id="callMonitorTitle" class="call-monitor-title">Activity</span>
+                  <span id="monitorActivity" class="monitor-activity" data-state="idle" aria-hidden="true">
+                    <svg class="monitor-spinner" viewBox="0 0 24 24" focusable="false">
+                      <circle cx="12" cy="3" r="1.8"/><circle cx="18.4" cy="5.6" r="1.8"/>
+                      <circle cx="21" cy="12" r="1.8"/><circle cx="18.4" cy="18.4" r="1.8"/>
+                      <circle cx="12" cy="21" r="1.8"/><circle cx="5.6" cy="18.4" r="1.8"/>
+                      <circle cx="3" cy="12" r="1.8"/><circle cx="5.6" cy="5.6" r="1.8"/>
+                    </svg>
+                    <span id="monitorStatus" class="monitor-status">Waiting</span>
+                  </span>
+                </summary>
+                <section class="call-monitor" aria-labelledby="callMonitorTitle">
+                  <div id="dialedProspect" class="dialed-prospect is-empty" aria-live="polite">
+                    <strong id="dialedProspectName">No one is being dialed</strong>
+                    <span id="dialedProspectPhone" class="dialed-prospect-phone" hidden></span>
+                    <span id="dialedProspectBusiness" hidden></span>
+                  </div>
+                  <div class="monitor-waveform-block">
+                    <div class="monitor-subheading"><span>Prospect audio</span><output id="prospectAudioLevel">0%</output></div>
+                    <canvas id="prospectWaveform" height="42" role="img" aria-label="Live waveform for prospect audio"></canvas>
+                  </div>
+                  <div class="monitor-transcript-block">
+                    <div class="monitor-subheading"><span>Live transcript</span><span id="transcriptLiveStatus">Waiting for a pickup</span></div>
+                    <div id="liveTranscript" class="live-transcript" role="log" aria-live="polite" aria-relevant="additions text"><p class="transcript-empty">Transcript appears here as the prospect and agent speak.</p></div>
+                  </div>
+                  <details class="activity-log-disclosure">
+                    <summary class="monitor-subheading"><span>Recent activity</span><span id="activityCount">0 events</span></summary>
+                    <ol id="activityLog" class="activity-log" aria-label="Recent web, API, and call events"><li class="monitor-empty">Waiting for dialer activity.</li></ol>
+                  </details>
+                </section>
+              </details>
+              </div>
+              </div>
+              <aside id="prospectNotesShell" class="prospect-notes-shell" aria-label="Call script sidebar">
+                <button id="prospectNotesExpandTab" class="prospect-notes-expand-tab" type="button" hidden aria-label="Show script panel">Script</button>
+                <div id="prospectNotesResizeHandle" class="prospect-notes-resize-handle" role="separator" aria-orientation="vertical" aria-label="Drag to resize script panel" tabindex="0"></div>
+                <div class="prospect-notes-inner">
+                  <div class="prospect-notes-shell-head">
+                    <span class="prospect-notes-shell-label">Script</span>
+                    <button id="prospectNotesCollapse" class="prospect-notes-collapse" type="button" aria-expanded="true" aria-controls="callScriptPanel" aria-label="Collapse script panel" title="Collapse script panel">›</button>
+                  </div>
+              <div id="callScriptPanel" class="prospect-notes-panel call-script-panel">
+                <section class="call-script-panel-body" aria-labelledby="callScriptTitle">
+                  <div class="prospect-notes-panel-head call-script-panel-head">
+                    <h3 id="callScriptTitle">Script</h3>
+                    <span id="callScriptSaveState" class="prospect-notes-save-state" aria-live="polite"></span>
+                  </div>
+                  <div class="call-script-toolbar">
+                    <div class="call-script-mode" role="group" aria-label="Script mode">
+                      <button type="button" id="callScriptModeSimple" class="call-script-mode-btn" data-mode="simple" aria-pressed="true">Simple</button>
+                      <button type="button" id="callScriptModeAdvanced" class="call-script-mode-btn" data-mode="advanced" aria-pressed="false">Advanced</button>
+                    </div>
+                    <label class="call-script-show-toggle">
+                      <input type="checkbox" id="callScriptDisplayToggle" checked>
+                      <span>Show script</span>
+                    </label>
+                  </div>
+                  <details id="callScriptFiltersBlock" class="call-script-filters-block" hidden>
+                    <summary class="call-script-filters-summary">Advanced script settings</summary>
+                    <div class="call-script-filters">
+                      <label class="call-script-filter">
+                        <span class="call-script-filter-label">Industry</span>
+                        <select id="callScriptIndustry" class="call-script-select" aria-label="Industry"></select>
+                      </label>
+                      <label class="call-script-filter">
+                        <span class="call-script-filter-label">Prospect type</span>
+                        <select id="callScriptProspectType" class="call-script-select" aria-label="Prospect type"></select>
+                      </label>
+                      <label class="call-script-filter">
+                        <span class="call-script-filter-label">Variation</span>
+                        <select id="callScriptVariation" class="call-script-select" aria-label="Script variation"></select>
+                      </label>
+                    </div>
+                  </details>
+                  <div class="call-script-surface">
+                    <div id="callScriptFormatted" class="call-script-formatted" role="document" aria-label="Formatted call script" tabindex="0" hidden></div>
+                    <textarea id="callScriptEditor" class="call-script-editor" rows="14" placeholder="Type your script here…" spellcheck="true"></textarea>
+                  </div>
+                </section>
+              </div>
+                </div>
+              </aside>
+            </section>
