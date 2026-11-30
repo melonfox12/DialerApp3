@@ -1,4 +1,5 @@
 import { arcadeSensory } from "./arcade.js";
+import { syncSettingsAuthChrome } from "./auth.js";
 import { postJson, refreshAudioDevices, render, request, SECRET_INPUTS, S, byId, setText, showToast, state, stopMicrophoneTest } from "../core.js";
 
 const SECRET_FIELDS = SECRET_INPUTS;
@@ -94,6 +95,7 @@ function maskSecrets() {
 
 export async function openSettings() {
   try {
+    syncSettingsAuthChrome(null);
     const settings = await request("/api/settings");
     applySavedSettings(settings);
     maskSecrets();
@@ -146,6 +148,7 @@ function settingsPayload() {
 
 export function bindSettings() {
   byId("settingsButton").addEventListener("click", openSettings);
+  byId("loginGateSettingsButton")?.addEventListener("click", openSettings);
   byId("apiKeyInput").addEventListener("focus", (event) => {
     event.target.readOnly = false;
   });

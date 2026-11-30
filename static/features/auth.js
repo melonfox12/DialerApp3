@@ -7,6 +7,35 @@ let supabaseClient = null;
 
 setUnauthorizedHandler(showLoginGate);
 
+function isSignedIn() {
+  return Boolean(S.accessToken);
+}
+
+async function waitForSupabase(maxMs = 8000) {
+  const start = Date.now();
+  while (!window.supabase?.createClient && Date.now() - start < maxMs) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+async function startGoogleSignIn() {
+  if (!supabaseClient) {
+    showToast("Google sign-in is still loading. Try again in a moment.", true);
+    return;
+  }
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + "/" },
+  });
+  if (error) showLoginGate(error.message);
+}
+
+async function signOutAccount() {
+  S.accessToken = null;
+  await supabaseClient?.auth.signOut();
+  showLoginGate();
+}
+
 export function showLoginGate(message) {
   const gate = byId("loginGate");
   const error = byId("loginError");
@@ -30,8 +59,38 @@ export function syncAccountChrome(session) {
   const emailEl = byId("accountEmail");
   const signOut = byId("signOutButton");
   emailEl.hidden = !email;
-  signOut.hidden = !S.googleAuthEnabled;
+  signOut.hidden = !S.googleSignInConfigured || !isSignedIn();
   emailEl.textContent = email;
+  syncSettingsAuthChrome(session);
+}
+
+export function syncSettingsAuthChrome(session) {
+  const section = byId("settingsAuthSection");
+  if (!section) return;
+  section.hidden = !S.googleSignInConfigured;
+  if (!S.googleSignInConfigured) return;
+
+  const email = session?.user?.email || byId("accountEmail").textContent?.trim() || "";
+  const signedIn = isSignedIn();
+  const title = byId("settingsAuthTitle");
+  const hint = byId("settingsAuthHint");
+  const emailEl = byId("settingsAccountEmail");
+  const signIn = byId("settingsSignInButton");
+  const signOut = byId("settingsSignOutButton");
+
+  title.textContent = signedIn ? "Signed in" : "Sign in";
+  emailEl.hidden = !email;
+  emailEl.textContent = email || "";
+  signIn.hidden = signedIn || !S.googleAuthEnabled;
+  signOut.hidden = !signedIn;
+
+  if (signedIn) {
+    hint.textContent = "Your prospects, settings, and call history stay tied to this Google account.";
+  } else if (!S.googleAuthEnabled) {
+    hint.textContent = "Sign-in is still loading. Close and reopen settings if Continue with Google does not appear.";
+  } else {
+    hint.textContent = "Sign in with Google to sync prospects, settings, and call history across devices.";
+  }
 }
 
 export async function refreshAccountContext() {
@@ -71,7 +130,12 @@ export async function bootApp() {
 
 export async function initAuth() {
   const config = await fetch("/api/auth/config").then((response) => response.json());
+  S.googleSignInConfigured = Boolean(config.google);
+  if (config.google) {
+    await waitForSupabase();
+  }
   S.googleAuthEnabled = Boolean(config.google && window.supabase?.createClient);
+  syncSettingsAuthChrome(null);
   if (!S.googleAuthEnabled) {
     await bootApp();
     return;
@@ -93,17 +157,8 @@ export async function initAuth() {
 }
 
 export function bindAuth() {
-  byId("googleSignInButton").addEventListener("click", async () => {
-    if (!supabaseClient) return;
-    const { error } = await supabaseClient.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + "/" },
-    });
-    if (error) showLoginGate(error.message);
-  });
-  byId("signOutButton").addEventListener("click", async () => {
-    S.accessToken = null;
-    await supabaseClient?.auth.signOut();
-    showLoginGate();
-  });
+  byId("googleSignInButton").addEventListener("click", () => { void startGoogleSignIn(); });
+  byId("settingsSignInButton")?.addEventListener("click", () => { void startGoogleSignIn(); });
+  byId("signOutButton").addEventListener("click", () => { void signOutAccount(); });
+  byId("settingsSignOutButton")?.addEventListener("click", () => { void signOutAccount(); });
 }

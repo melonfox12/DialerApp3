@@ -2,7 +2,17 @@
       <form id="settingsForm" method="dialog">
         <div class="dialog-heading"><div><div class="eyebrow">ACCOUNT</div><h2>Dialer settings</h2></div><button id="closeSettings" class="dialog-close" type="button" aria-label="Close settings">×</button></div>
 
-        <section class="audio-settings audio-settings-first" aria-labelledby="audioSettingsTitle">
+        <section id="settingsAuthSection" class="settings-auth audio-settings-first" hidden aria-labelledby="settingsAuthTitle">
+          <div class="audio-section-heading"><div class="eyebrow">GOOGLE ACCOUNT</div><h3 id="settingsAuthTitle">Sign in</h3></div>
+          <p id="settingsAuthHint" class="form-footnote settings-auth-hint">Sign in with Google to sync prospects, settings, and call history across devices.</p>
+          <p id="settingsAccountEmail" class="settings-account-email" hidden></p>
+          <div class="settings-auth-actions">
+            <button id="settingsSignInButton" class="button button-primary" type="button" hidden>Continue with Google</button>
+            <button id="settingsSignOutButton" class="button button-secondary" type="button" hidden>Sign out</button>
+          </div>
+        </section>
+
+        <section class="audio-settings" aria-labelledby="audioSettingsTitle">
           <div class="audio-section-heading"><div class="eyebrow">COMPUTER AUDIO</div><h3 id="audioSettingsTitle">Devices &amp; test</h3></div>
           <div class="audio-device-grid">
             <label class="form-field"><span>Microphone</span><select id="audioInputSelect" aria-label="Microphone device"><option value="default">System default</option></select></label>

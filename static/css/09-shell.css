@@ -36,6 +36,7 @@
 .login-card h1 { margin: 8px 0 10px; font-size: 28px; }
 .login-card p { color: var(--muted); line-height: 1.45; }
 .login-card .button { width: 100%; margin-top: 18px; min-height: 44px; }
+.login-gate-settings { margin-top: 10px; }
 .account-email { max-width: 180px; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
 .app-shell {

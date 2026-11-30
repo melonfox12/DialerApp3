@@ -90,6 +90,7 @@ export const S = {
   sensoryActivityPrimed: false,
   accessToken: null,
   googleAuthEnabled: false,
+  googleSignInConfigured: false,
   canManageTeam: false,
   orgRole: "",
   orgId: "",

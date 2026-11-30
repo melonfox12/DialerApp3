@@ -20,8 +20,9 @@ parts = (
     STATIC / "features" / "pipeline.html",
     STATIC / "features" / "workflow.html",
     STATIC / "features" / "prospects.html",
-    STATIC / "features" / "settings.html",
     STATIC / "shell-end.html",
+    STATIC / "features" / "settings.html",
+    STATIC / "shell-doc-end.html",
 )
 body = b"".join(p.read_bytes() for p in parts)
 script = (

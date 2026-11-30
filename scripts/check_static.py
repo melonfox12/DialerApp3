@@ -18,8 +18,9 @@ PARTIALS = (
     STATIC / "features" / "pipeline.html",
     STATIC / "features" / "workflow.html",
     STATIC / "features" / "prospects.html",
-    STATIC / "features" / "settings.html",
     STATIC / "shell-end.html",
+    STATIC / "features" / "settings.html",
+    STATIC / "shell-doc-end.html",
 )
 
 IMPORT_FROM = re.compile(

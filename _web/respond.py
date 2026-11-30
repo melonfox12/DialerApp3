@@ -67,8 +67,9 @@ class HandlerMixin:
                 os.path.join(STATIC_DIR, "features", "pipeline.html"),
                 os.path.join(STATIC_DIR, "features", "workflow.html"),
                 os.path.join(STATIC_DIR, "features", "prospects.html"),
-                os.path.join(STATIC_DIR, "features", "settings.html"),
                 os.path.join(STATIC_DIR, "shell-end.html"),
+                os.path.join(STATIC_DIR, "features", "settings.html"),
+                os.path.join(STATIC_DIR, "shell-doc-end.html"),
             )
             try:
                 chunks = []
