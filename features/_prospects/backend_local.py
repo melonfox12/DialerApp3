@@ -33,8 +33,9 @@ def lead_chunks(leads, limit=PART_LINE_LIMIT):
 
 
 def read_lead_parts(directory):
+    """Load prospect shards only (part-*.json). Sidecars like caller_id_queue.json stay separate."""
     leads = []
-    for path in sorted(Path(directory).glob("*.json")):
+    for path in sorted(Path(directory).glob("part-*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, list):
             leads.extend(data)

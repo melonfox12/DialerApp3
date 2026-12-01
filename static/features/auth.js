@@ -18,6 +18,15 @@ async function waitForSupabase(maxMs = 8000) {
   }
 }
 
+function friendlyNetworkError(message, context) {
+  const text = String(message || "");
+  if (!/failed to fetch/i.test(text)) return text;
+  if (context === "supabase") {
+    return "Cannot reach Supabase. Check SUPABASE_URL in .env and your internet connection.";
+  }
+  return "Cannot reach the GoDial server. Start server.py and open http://127.0.0.1:8000/";
+}
+
 async function startGoogleSignIn() {
   if (!supabaseClient) {
     showToast("Google sign-in is still loading. Try again in a moment.", true);
@@ -67,17 +76,28 @@ export function syncAccountChrome(session) {
 export function syncSettingsAuthChrome(session) {
   const section = byId("settingsAuthSection");
   if (!section) return;
-  section.hidden = !S.googleSignInConfigured;
-  if (!S.googleSignInConfigured) return;
 
   const email = session?.user?.email || byId("accountEmail").textContent?.trim() || "";
   const signedIn = isSignedIn();
   const title = byId("settingsAuthTitle");
   const hint = byId("settingsAuthHint");
+  const setup = byId("settingsAuthSetup");
   const emailEl = byId("settingsAccountEmail");
   const signIn = byId("settingsSignInButton");
   const signOut = byId("settingsSignOutButton");
 
+  if (!S.googleSignInConfigured) {
+    title.textContent = "Enable Google sign-in";
+    hint.hidden = true;
+    setup.hidden = false;
+    emailEl.hidden = true;
+    signIn.hidden = true;
+    signOut.hidden = true;
+    return;
+  }
+
+  setup.hidden = true;
+  hint.hidden = false;
   title.textContent = signedIn ? "Signed in" : "Sign in";
   emailEl.hidden = !email;
   emailEl.textContent = email || "";
@@ -129,24 +149,48 @@ export async function bootApp() {
 }
 
 export async function initAuth() {
-  const config = await fetch("/api/auth/config").then((response) => response.json());
+  let config;
+  try {
+    const response = await fetch("/api/auth/config");
+    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+    config = await response.json();
+  } catch (error) {
+    throw new Error(friendlyNetworkError(error?.message, "server"));
+  }
+
   S.googleSignInConfigured = Boolean(config.google);
   if (config.google) {
     await waitForSupabase();
   }
   S.googleAuthEnabled = Boolean(config.google && window.supabase?.createClient);
   syncSettingsAuthChrome(null);
-  if (!S.googleAuthEnabled) {
+
+  if (!S.googleSignInConfigured) {
     await bootApp();
     return;
   }
+  if (!S.googleAuthEnabled) {
+    showLoginGate(
+      "Sign-in could not start. Reload the page, or allow scripts from cdn.jsdelivr.net if your network blocks them.",
+    );
+    return;
+  }
+
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
   supabaseClient.auth.onAuthStateChange((_event, session) => {
     S.accessToken = session?.access_token || null;
     syncAccountChrome(session);
     refreshAccountContext().then(() => render()).catch(() => render());
   });
-  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  let session;
+  try {
+    ({ data: { session } } = await supabaseClient.auth.getSession());
+  } catch (error) {
+    showLoginGate(friendlyNetworkError(error?.message, "supabase"));
+    return;
+  }
+
   S.accessToken = session?.access_token || null;
   syncAccountChrome(session);
   if (session) {

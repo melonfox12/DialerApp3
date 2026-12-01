@@ -3,6 +3,7 @@
 import threading
 
 from features._dialer import calls, rules, voice_session
+from features._dialer.caller_id_queue import parallel_dial_line_cap
 from shared.dial_policy import prospect_dial_target
 from shared.prospect_schema import display_name
 
@@ -47,7 +48,7 @@ def _place_prospect_call(state):
         prospect_lines = [
             call for call in state.in_flight.values() if call.get("kind") == "prospect"
         ]
-        open_slots = max(0, len(state.callers) - len(prospect_lines))
+        open_slots = max(0, parallel_dial_line_cap(state) - len(prospect_lines))
         if open_slots <= 0:
             return
         leads = state.crm.snapshot()
@@ -73,7 +74,7 @@ def _place_prospect_call(state):
                 if lead["id"] not in active_leads and not (calls._contact_keys(lead) & taken)
             ]
             if getattr(state, "ai_agent_mode", False):
-                line_cap = min(len(state.callers), AGENT_LINE_CAP)
+                line_cap = min(parallel_dial_line_cap(state), AGENT_LINE_CAP)
                 occupied = {
                     int(item["slot_index"])
                     for item in prospect_lines
@@ -152,7 +153,7 @@ def _check_calling_window(state):
         should_fill = (
             voice_session.slots_may_dial(state)
             and not state.active and not state.pending_outcome
-            and len(prospect_lines) < len(state.callers)
+            and len(prospect_lines) < parallel_dial_line_cap(state)
         )
     if should_fill:
         fill_slots(state)

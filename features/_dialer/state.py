@@ -13,7 +13,7 @@ import threading
 from datetime import datetime, timezone
 
 from shared.infra import debug_event
-from shared.vocabulary import DEFAULT_CALLER_ID_POOL, VOICE_PROFILE_HUMAN_BROWSER
+from shared.vocabulary import DEFAULT_CALLER_ID_POOL, DEFAULT_PARALLEL_DIAL_LINES, VOICE_PROFILE_HUMAN_BROWSER
 
 
 class DialerState:
@@ -39,6 +39,7 @@ class DialerState:
         self.agent_call_token = None
         self.conference = ""
         self.callers = list(DEFAULT_CALLER_ID_POOL)
+        self.parallel_dial_lines = DEFAULT_PARALLEL_DIAL_LINES
         self.caller_id_queue_store = None
         self._local_caller_index = 0
         self.active = None

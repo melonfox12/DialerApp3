@@ -308,7 +308,7 @@ class AppHandler(HandlerMixin, BaseHTTPRequestHandler):
                 self.send_json(404, {"error": "Not found"})
                 return
             handler, _profile, _params = found
-            if handler in (prospects.post_lead, prospects.post_fields, prospects.post_pipeline_step, prospects.post_save_pipeline_settings, settings.post_settings, dialer.post_timezone, dialer.post_status, dialer.post_pass_next,
+            if handler in (prospects.post_lead, prospects.post_fields, prospects.post_pipeline_step, prospects.post_save_pipeline_settings, settings.post_settings, dialer.post_timezone, dialer.post_parallel_lines, dialer.post_status, dialer.post_pass_next,
                            dialer.post_call_outcome, dialer.post_dials_record_snapshot, metrics.post_goal, metrics.post_booking, call_scripts.post_call_script,
                            team.post_invite, usage_events.post_tab_focus):
                 handler(self, self.read_json(body))

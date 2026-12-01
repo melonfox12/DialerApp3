@@ -39,7 +39,13 @@ export async function request(path, options = {}) {
   try {
     response = await fetch(path, { ...options, headers });
   } catch (error) {
-    debugEvent("error", `${method} ${path}`, error?.message || "network error");
+    const detail = error?.message || "network error";
+    debugEvent("error", `${method} ${path}`, detail);
+    if (/failed to fetch/i.test(detail) && path.startsWith("/api/")) {
+      throw new Error(
+        "Cannot reach the GoDial server. Start server.py and use http://127.0.0.1:8000/",
+      );
+    }
     throw error;
   }
   const type = response.headers.get("content-type") || "";

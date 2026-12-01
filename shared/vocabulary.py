@@ -244,6 +244,9 @@ DEFAULT_CALLER_ID_POOL = tuple(
     phone for group in _LEGACY_CALLER_ID_GROUPS for phone in group
 )
 
+MAX_PARALLEL_DIAL_LINES = 10
+DEFAULT_PARALLEL_DIAL_LINES = 1
+
 CALL_SCRIPT_INDUSTRIES = (
     ("daycare", "Daycare"),
     ("dental", "Dental"),

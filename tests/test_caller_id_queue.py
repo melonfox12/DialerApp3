@@ -5,8 +5,12 @@ from pathlib import Path
 from features._dialer.caller_id_queue import (
     LocalCallerIdQueueStore,
     build_caller_id_queue_view,
+    caller_id_capacity,
+    parallel_dial_line_cap,
 )
+from features._dialer import queue
 from features._dialer.state import DialerState
+from features.dialer import Dialer
 from features.prospects import ProspectStore
 from shared.vocabulary import DEFAULT_CALLER_ID_POOL
 
@@ -51,3 +55,15 @@ class CallerIdQueueTests(unittest.TestCase):
             view = public_queue_view(dialer)
             self.assertTrue(view["dialing_active"])
             self.assertEqual(view["in_use"], [DEFAULT_CALLER_ID_POOL[0]])
+
+    def test_parallel_dial_lines_validated_against_capacity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            crm = ProspectStore(Path(directory) / "crm.json")
+            dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.caller_id_queue_store = LocalCallerIdQueueStore(Path(directory) / "crm.json")
+            capacity = caller_id_capacity(dialer)
+            queue.set_parallel_dial_lines(dialer, 1)
+            self.assertEqual(dialer.parallel_dial_lines, 1)
+            with self.assertRaises(ValueError):
+                queue.set_parallel_dial_lines(dialer, capacity + 1)
+            self.assertEqual(parallel_dial_line_cap(dialer), 1)

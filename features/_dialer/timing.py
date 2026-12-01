@@ -4,6 +4,7 @@ import threading
 import time
 
 from features._dialer import rules, slots, voice_session
+from features._dialer.caller_id_queue import parallel_dial_line_cap
 from features._dialer import projection
 
 
@@ -34,7 +35,7 @@ def _advance_queue(state):
         should_fill = (
             voice_session.slots_may_dial(state)
             and not state.pending_outcome and not state.active
-            and len(prospect_lines) < len(state.callers)
+            and len(prospect_lines) < parallel_dial_line_cap(state)
         )
     if should_fill:
         slots.fill_slots(state)

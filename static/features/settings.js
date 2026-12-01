@@ -93,18 +93,38 @@ function maskSecrets() {
   }
 }
 
+function openSettingsLoadError(message) {
+  const text = String(message || "");
+  if (/failed to fetch/i.test(text)) {
+    return "Cannot reach the GoDial server. Start server.py and use http://127.0.0.1:8000/";
+  }
+  if (/sign in with google/i.test(text)) {
+    return "";
+  }
+  return text;
+}
+
 export async function openSettings() {
+  syncSettingsAuthChrome(null);
+  let settings = null;
   try {
-    syncSettingsAuthChrome(null);
-    const settings = await request("/api/settings");
-    applySavedSettings(settings);
-    maskSecrets();
+    settings = await request("/api/settings");
+  } catch (error) {
+    const note = openSettingsLoadError(error?.message);
+    if (note) showToast(note, true);
+  }
+  try {
+    if (settings) {
+      applySavedSettings(settings);
+      maskSecrets();
+    }
     arcadeSensory.syncControls();
     await refreshAudioDevices();
-    const dialog = byId("settingsDialog");
-    dialog.showModal();
-    applySavedSettings(settings);
-    requestAnimationFrame(() => applySavedSettings(settings));
+    byId("settingsDialog").showModal();
+    if (settings) {
+      applySavedSettings(settings);
+      requestAnimationFrame(() => applySavedSettings(settings));
+    }
   } catch (error) {
     showToast(error.message, true);
   }

@@ -10,7 +10,13 @@ from shared.dial_policy import (
     resolve_pool_status,
     unique_business_types,
 )
-from features._dialer.caller_id_queue import public_queue_view, sync_dialer_caller_pool
+from features._dialer.caller_id_queue import (
+    caller_id_capacity,
+    parallel_dial_line_cap,
+    public_queue_view,
+    sync_dialer_caller_pool,
+)
+from shared.vocabulary import DEFAULT_PARALLEL_DIAL_LINES, MAX_PARALLEL_DIAL_LINES
 from shared.infra import utc_now
 from shared.prospect_schema import display_name
 
@@ -153,7 +159,7 @@ def public_state(state, include_leads=False):
         }
     callers = sync_dialer_caller_pool(state)
     view["caller_ids"] = callers
-    by_id = {lead["id"]: lead for lead in leads}
+    by_id = {lead["id"]: lead for lead in leads if lead.get("id")}
     view["active_lead"] = by_id.get(active_id)
     view["pending_outcome"] = by_id.get(pending_id)
     catalog = crm_catalog(state, leads)
@@ -167,6 +173,10 @@ def public_state(state, include_leads=False):
     view["selected_business_type"] = getattr(state, "selected_business_type", None) or ""
     view["dial_pool_status"] = resolve_pool_status(getattr(state, "dial_pool_status", None))
     view["caller_id_queue"] = public_queue_view(state)
+    view["parallel_dial_lines"] = int(getattr(state, "parallel_dial_lines", DEFAULT_PARALLEL_DIAL_LINES) or 1)
+    view["caller_id_capacity"] = caller_id_capacity(state)
+    view["parallel_dial_lines_max"] = MAX_PARALLEL_DIAL_LINES
+    view["parallel_dial_line_cap"] = parallel_dial_line_cap(state)
     view["pool"] = catalog["pool"]
     view["global_dialer_pool"] = catalog.get("global_dialer_pool") or []
     view["global_dialer_pool_count"] = len(view["global_dialer_pool"])

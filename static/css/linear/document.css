@@ -857,6 +857,42 @@
 .issue-meta .caller-id-queue-menu.is-live .caller-id-queue-button {
   color: var(--ink);
 }
+.issue-meta .parallel-lines-caption {
+  margin: 0 8px 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-secondary);
+}
+.issue-meta .parallel-lines-option {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.issue-meta .parallel-lines-option:hover {
+  background: rgba(255, 255, 255, .06);
+}
+.issue-meta .parallel-lines-option.is-selected {
+  border-color: var(--primary);
+  background: rgba(132, 94, 247, .16);
+  color: #c4b5fd;
+}
+.issue-meta .parallel-lines-option:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.issue-meta .parallel-lines-list .parallel-lines-option + .parallel-lines-option,
+.issue-meta .parallel-lines-list li + li {
+  margin-top: 4px;
+}
 
 .dialer-document .queue-strip {
   display: block;

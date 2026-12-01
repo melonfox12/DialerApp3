@@ -115,6 +115,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(3px); }
 .settings-account-email { margin: 8px 0 12px; font-weight: 590; color: var(--ink); }
 .settings-auth-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .settings-auth-actions .button { min-height: 40px; }
+.settings-auth-setup { margin: 4px 0 12px; }
+.settings-auth-setup-steps { margin: 8px 0 0 18px; padding: 0; line-height: 1.5; }
+.settings-auth-setup-steps li { margin: 6px 0; }
 .call-flow-settings { margin-top: 19px; padding: 17px 0; border-top: 1px solid var(--line); }
 .settings-api-stack { margin-top: 19px; padding: 17px 0 4px; border-top: 1px solid var(--line); }
 .settings-api-hint { margin: 0 0 10px; }

@@ -190,7 +190,9 @@ class ProspectStore:
         """Every prospect with a current status. Stored records are not rewritten."""
         leads = [
             lead for lead in self.backend.snapshot()
-            if not is_dial_archive_storage_lead(lead) and not is_dial_records_storage_lead(lead)
+            if lead.get("id")
+            and not is_dial_archive_storage_lead(lead)
+            and not is_dial_records_storage_lead(lead)
         ]
         leads = active_leads(leads)
         for lead in leads:

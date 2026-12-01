@@ -12,7 +12,8 @@ from features._dialer.rules import new_session, session_summary
 from shared.infra import utc_now
 from shared.prospect_schema import display_name
 from features._prospects.migration_flags import mark_migration_done, migration_done
-from features._dialer.caller_id_queue import sync_dialer_caller_pool
+from features._dialer.caller_id_queue import caller_id_capacity, sync_dialer_caller_pool
+from shared.vocabulary import DEFAULT_PARALLEL_DIAL_LINES, MAX_PARALLEL_DIAL_LINES
 from shared.vocabulary import (
     DIAL_POOL_STATUS_LABELS,
     DIAL_POOL_STATUSES,
@@ -188,6 +189,43 @@ def set_pool_filters(state, timezone=None, pool_status=None, business_type=None)
 def set_timezone_filter(state, timezone):
     return set_pool_filters(state, timezone=timezone)
 
+
+def set_parallel_dial_lines(state, lines):
+    try:
+        want = int(lines)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Simultaneous calls must be a whole number from 1 to 10.") from exc
+    if want < 1 or want > MAX_PARALLEL_DIAL_LINES:
+        raise ValueError(f"Choose between 1 and {MAX_PARALLEL_DIAL_LINES} simultaneous prospect calls.")
+    capacity = caller_id_capacity(state)
+    if want > capacity:
+        noun = "number" if capacity == 1 else "numbers"
+        raise ValueError(
+            f"Only {capacity} caller ID {noun} available on your Twilio account and queue. "
+            "Add numbers in Twilio or lower the line count."
+        )
+    with state.lock:
+        state.parallel_dial_lines = want
+        state.last_event = f"Dialing up to {want} prospect{'s' if want != 1 else ''} at once"
+        should_fill = (
+            voice_session.slots_may_dial(state)
+            and not state.pending_outcome
+            and not state.active
+        )
+    if should_fill:
+        slots.fill_slots(state)
+    return projection.public_state(state)
+
+
+def ensure_parallel_dial_lines(state):
+    capacity = caller_id_capacity(state)
+    current = int(getattr(state, "parallel_dial_lines", DEFAULT_PARALLEL_DIAL_LINES) or DEFAULT_PARALLEL_DIAL_LINES)
+    if current > capacity:
+        state.parallel_dial_lines = max(1, capacity)
+    elif current < 1:
+        state.parallel_dial_lines = DEFAULT_PARALLEL_DIAL_LINES
+
+
 def start(state, priority_lead_id=None):
     priority = calls._dialable_lead(state, priority_lead_id) if priority_lead_id else None
     with state.lock:
@@ -214,7 +252,11 @@ def start(state, priority_lead_id=None):
     callers = sync_dialer_caller_pool(state, bootstrap=True)
     if not callers:
         raise ValueError("No caller ID numbers are available. Configure the caller ID queue.")
-    state.record_activity(f"Twilio ready: {len(callers)} rotating caller ID(s)", "api")
+    ensure_parallel_dial_lines(state)
+    state.record_activity(
+        f"Twilio ready: {len(callers)} rotating caller ID(s), {state.parallel_dial_lines} parallel line(s)",
+        "api",
+    )
     twilio.prepare_browser_voice(state, values)
     eligible = calls._pool_leads(state)
     ai_agent_id = getattr(state, "ai_agent_id", None)

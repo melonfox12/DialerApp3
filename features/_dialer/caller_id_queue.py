@@ -4,7 +4,7 @@ import json
 import threading
 from pathlib import Path
 
-from shared.vocabulary import DEFAULT_CALLER_ID_POOL
+from shared.vocabulary import DEFAULT_CALLER_ID_POOL, MAX_PARALLEL_DIAL_LINES
 
 
 def queue_scope_id(dialer):
@@ -269,6 +269,61 @@ def sync_dialer_caller_pool(state, *, bootstrap=False):
     if not state.callers:
         state.callers = list(DEFAULT_CALLER_ID_POOL)
     return state.callers
+
+
+def _dialer_settings_values(state):
+    reader = getattr(state, "read_settings", None)
+    if callable(reader):
+        return reader()
+    return dict(getattr(state, "settings", None) or {})
+
+
+def _twilio_incoming_numbers(state):
+    from features._dialer import twilio
+
+    values = _dialer_settings_values(state)
+    sid = (values.get("TWILIO_ACCOUNT_SID") or "").strip()
+    token = (values.get("TWILIO_AUTH_TOKEN") or "").strip()
+    if not sid or not token:
+        return None
+    try:
+        data = twilio.twilio_request(
+            sid,
+            token,
+            "GET",
+            "/IncomingPhoneNumbers.json",
+            params={"PageSize": "1000"},
+        )
+    except twilio.TwilioError:
+        return None
+    return {
+        str(item.get("phone_number") or "").strip()
+        for item in (data.get("incoming_phone_numbers") or [])
+        if str(item.get("phone_number") or "").strip()
+    }
+
+
+def caller_id_capacity(state):
+    """How many simultaneous prospect lines Twilio / the caller ID queue can support (1–10)."""
+    ordered = sync_dialer_caller_pool(state)
+    pool = [phone for phone in ordered if phone]
+    twilio_set = _twilio_incoming_numbers(state)
+    if twilio_set is not None:
+        if pool:
+            verified = [phone for phone in pool if phone in twilio_set]
+            base = len(verified) if verified else len(twilio_set)
+        else:
+            base = len(twilio_set)
+    else:
+        base = len(pool) if pool else len(DEFAULT_CALLER_ID_POOL)
+    if base < 1:
+        base = 1
+    return min(MAX_PARALLEL_DIAL_LINES, base)
+
+
+def parallel_dial_line_cap(state):
+    requested = int(getattr(state, "parallel_dial_lines", 1) or 1)
+    return max(1, min(requested, caller_id_capacity(state)))
 
 
 def public_queue_view(state):

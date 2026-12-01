@@ -2,9 +2,19 @@
       <form id="settingsForm" method="dialog">
         <div class="dialog-heading"><div><div class="eyebrow">ACCOUNT</div><h2>Dialer settings</h2></div><button id="closeSettings" class="dialog-close" type="button" aria-label="Close settings">×</button></div>
 
-        <section id="settingsAuthSection" class="settings-auth audio-settings-first" hidden aria-labelledby="settingsAuthTitle">
+        <section id="settingsAuthSection" class="settings-auth audio-settings-first" aria-labelledby="settingsAuthTitle">
           <div class="audio-section-heading"><div class="eyebrow">GOOGLE ACCOUNT</div><h3 id="settingsAuthTitle">Sign in</h3></div>
           <p id="settingsAuthHint" class="form-footnote settings-auth-hint">Sign in with Google to sync prospects, settings, and call history across devices.</p>
+          <div id="settingsAuthSetup" class="settings-auth-setup" hidden>
+            <p class="form-footnote">Google sign-in uses Supabase and is off until you add credentials and restart the server:</p>
+            <ol class="form-footnote settings-auth-setup-steps">
+              <li>Copy <code>.env.example</code> to <code>.env</code>.</li>
+              <li>Set <code>SUPABASE_URL</code>, <code>SUPABASE_SECRET_KEY</code>, and <code>SUPABASE_ANON_KEY</code> from your Supabase project (Settings → API).</li>
+              <li>In Supabase → Authentication → Providers, enable <strong>Google</strong>.</li>
+              <li>Add redirect URL <code>http://127.0.0.1:8000/</code> (and your production URL when you deploy).</li>
+              <li>Run <code>docs/supabase/schema.sql</code> in the Supabase SQL editor, restart <code>server.py</code>, then use <strong>Continue with Google</strong> below.</li>
+            </ol>
+          </div>
           <p id="settingsAccountEmail" class="settings-account-email" hidden></p>
           <div class="settings-auth-actions">
             <button id="settingsSignInButton" class="button button-primary" type="button" hidden>Continue with Google</button>

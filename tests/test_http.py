@@ -463,6 +463,7 @@ EXPECTED_ROUTES = {
     ("GET", "/api/call-script"),
     ("POST", "/api/call-script"),
     ("POST", "/api/timezone"),
+    ("POST", "/api/parallel-lines"),
     ("POST", "/api/start"),
     ("POST", "/api/pause"),
     ("POST", "/api/stop"),

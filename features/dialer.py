@@ -47,6 +47,9 @@ class Dialer(DialerState):
             self, timezone=timezone, pool_status=pool_status, business_type=business_type,
         )
 
+    def set_parallel_dial_lines(self, lines):
+        return queue.set_parallel_dial_lines(self, lines)
+
     def scan_crm(self):
         return queue.scan_crm(self)
 
@@ -272,6 +275,9 @@ def get_live(request):
         request.send_json(200, payload)
     except OSError as exc:
         request.report_storage_error(exc)
+    except Exception as exc:
+        request._trace_error = str(exc)
+        request.send_json(500, {"error": f"Live dialer state failed: {exc}"})
 
 
 def get_voice_token(request):
@@ -290,6 +296,17 @@ def post_timezone(request, data):
         request.send_json(200, request.account.dialer.set_pool_filters(
             timezone=timezone, pool_status=pool_status, business_type=business_type,
         ))
+    except ValueError as exc:
+        request._trace_error = str(exc)
+        request.send_json(400, {"error": str(exc)})
+
+
+def post_parallel_lines(request, data):
+    lines = data.get("lines")
+    if lines is None:
+        lines = data.get("parallel_dial_lines")
+    try:
+        request.send_json(200, request.account.dialer.set_parallel_dial_lines(lines))
     except ValueError as exc:
         request._trace_error = str(exc)
         request.send_json(400, {"error": str(exc)})
@@ -566,6 +583,7 @@ ROUTES = [
     ("GET", "/api/voice-token", get_voice_token, "voice-token"),
     ("POST", "/api/voice/rejoin", post_voice_rejoin, "POST"),
     ("POST", "/api/timezone", post_timezone, "POST"),
+    ("POST", "/api/parallel-lines", post_parallel_lines, "POST"),
     ("POST", "/api/start", post_start, "POST"),
     ("POST", "/api/pause", post_pause, "POST"),
     ("POST", "/api/stop", post_stop, "POST"),
