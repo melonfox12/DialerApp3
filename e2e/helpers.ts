@@ -1,0 +1,125 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+
+export type AuditLine = {
+  event: string;
+  lead_id: string;
+  status: string;
+  disposition?: string;
+  pipeline_step: string;
+  dial_lists: string[];
+  contact_name?: string;
+};
+
+export async function openAppShell(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.locator('.app-shell')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#loginGate')).toBeHidden();
+}
+
+export async function goToPipelineTab(page: Page): Promise<void> {
+  await page.locator('#pipelineTabButton').click();
+  await expect(page.locator('#pipelineTabPanel')).toBeVisible();
+  await expect(page.locator('#pipelineBoard')).toBeVisible();
+}
+
+/** Reload so poller picks up API-side lead mutations before pipeline assertions. */
+export async function reloadApp(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.locator('#loginGate')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('.app-shell')).toBeVisible({ timeout: 30_000 });
+}
+
+export function uniquePhone(): string {
+  const tail = `${Date.now()}${Math.floor(Math.random() * 1e6)}`.replace(/\D/g, '').slice(-7);
+  return `+1202${tail.padStart(7, '0').slice(0, 7)}`;
+}
+
+export async function createLead(
+  request: APIRequestContext,
+  label: string,
+): Promise<{ id: string; contact_name: string }> {
+  const contact_name = label;
+  const response = await request.post('/api/leads', {
+    data: {
+      contact_name,
+      company: `E2E ${label}`,
+      phone: uniquePhone(),
+      timezone: 'Eastern',
+    },
+  });
+  if (!response.ok()) {
+    const text = await response.text();
+    throw new Error(`createLead failed ${response.status()}: ${text}`);
+  }
+  const body = await response.json();
+  const lead = body.lead as { id: string; contact_name: string };
+  expect(lead.id).toBeTruthy();
+  return { id: lead.id, contact_name: lead.contact_name || contact_name };
+}
+
+export async function postDisposition(
+  request: APIRequestContext,
+  leadId: string,
+  disposition: string,
+): Promise<void> {
+  const response = await request.post(`/api/leads/${encodeURIComponent(leadId)}/status`, {
+    data: { disposition },
+  });
+  expect(response.ok(), `disposition ${disposition} failed: ${response.status()}`).toBeTruthy();
+}
+
+export async function postCrmStatus(
+  request: APIRequestContext,
+  leadId: string,
+  status: string,
+): Promise<void> {
+  const response = await request.post(`/api/leads/${encodeURIComponent(leadId)}/status`, {
+    data: { status, crm_only: true },
+  });
+  expect(response.ok(), `crm status ${status} failed: ${response.status()}`).toBeTruthy();
+}
+
+export async function fetchAuditForLead(
+  request: APIRequestContext,
+  leadId: string,
+): Promise<AuditLine[]> {
+  const response = await request.get('/api/e2e/audit-log');
+  expect(response.ok()).toBeTruthy();
+  const body = await response.json() as { enabled: boolean; lines: AuditLine[] };
+  expect(body.enabled, 'E2E audit log not enabled — use local e2e_server (not existing Supabase server)').toBe(true);
+  return body.lines.filter((line) => line.lead_id === leadId && line.event === 'prospect_routed');
+}
+
+export async function expectPipelineCard(
+  page: Page,
+  contactName: string,
+  columnKey: string,
+  options: { archive?: boolean } = {},
+): Promise<void> {
+  if (options.archive) {
+    const panel = page.locator('#pipelineArchivePanel');
+    await panel.evaluate((el) => {
+      (el as HTMLDetailsElement).open = true;
+    });
+    const board = page.locator('#pipelineArchiveBoard');
+    await expect(board).toBeVisible();
+    const column = board.locator(`.pipeline-column[data-pipeline-step="${columnKey}"]`);
+    await expect(column.getByRole('listitem').filter({ hasText: contactName })).toBeVisible({
+      timeout: 15_000,
+    });
+    return;
+  }
+  const column = page.locator(`#pipelineBoard .pipeline-column[data-pipeline-step="${columnKey}"]`);
+  await expect(column).toBeVisible();
+  await expect(column.getByRole('listitem').filter({ hasText: contactName })).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
+export async function refreshLeadsOnClient(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const nav = document.getElementById('pipelineTabButton');
+    nav?.click();
+  });
+  await page.waitForTimeout(500);
+}

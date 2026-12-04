@@ -35,10 +35,13 @@ class Part1:
     def test_disposition_mapping(self):
         expected = {
             "booked": "booked",
+            "follow_up": "contact_engaged",
+            "no_answer": "dialed",
+            "disqualified": "closed",
+            "wrong_number": "closed",
             "callback": "dialed",
             "send_info": "contact_engaged",
             "not_interested": "closed",
-            "no_answer": "dialed",
             "do_not_call": "closed",
         }
         for disposition, status in expected.items():

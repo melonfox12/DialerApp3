@@ -2,9 +2,14 @@ import { postJson } from "../../_core/api.js";
 import { applyMutationPayload } from "../../_core/sync-state.js";
 import { state, S } from "../../_core/state.js";
 import {
+  PIPELINE_BOOKED_STEP,
+  PIPELINE_FOLLOW_UP_STEP,
+  PIPELINE_NEW_STEP,
+  PIPELINE_NO_ANSWER_STEP,
   PIPELINE_DIALED_STEP,
   PIPELINE_LOCKED_STEP_KEYS,
   PIPELINE_SEND_INFO_STEP,
+  LAST_CALL_DISPOSITION_FIELD,
   getPipelineStepKeys,
   getPipelineSteps,
   byId,
@@ -13,6 +18,20 @@ import {
   pipelineCountdown,
   pipelineReadyAt,
 } from "../../_core/format.js";
+
+const LEGACY_PIPELINE_STEP_MAP = {
+  dialed: PIPELINE_NO_ANSWER_STEP,
+  call_1: PIPELINE_FOLLOW_UP_STEP,
+  email_1: PIPELINE_FOLLOW_UP_STEP,
+  linkedin_add: PIPELINE_FOLLOW_UP_STEP,
+  call_2: PIPELINE_FOLLOW_UP_STEP,
+  email_2: PIPELINE_FOLLOW_UP_STEP,
+  linkedin_message: PIPELINE_FOLLOW_UP_STEP,
+  call_3: PIPELINE_FOLLOW_UP_STEP,
+  email_3: PIPELINE_FOLLOW_UP_STEP,
+  any_channel: PIPELINE_FOLLOW_UP_STEP,
+  qualified: PIPELINE_FOLLOW_UP_STEP,
+};
 import { renderTranscriptEntries } from "../../_core/transcript.js";
 import { formatPhoneNumber } from "../../_core/phone.js";
 import {
@@ -200,15 +219,11 @@ function forwardMoveBlocked(lead, fromStep, toStep) {
 }
 
 function isWaitingForNextPipelineStep(lead, step, now = Date.now()) {
-  if (step === PIPELINE_SEND_INFO_STEP) return false;
-  if (step === PIPELINE_DIALED_STEP && lead?.status === "dialed" && lead.scheduled_until) {
-    const callbackDue = Date.parse(lead.scheduled_until);
-    if (!Number.isNaN(callbackDue) && now < callbackDue) return true;
+  if (step !== PIPELINE_NO_ANSWER_STEP || lead?.status !== "dialed" || !lead.scheduled_until) {
     return false;
   }
-  const enteredAt = pipelineStepEnteredAt(lead, step);
-  const stepDue = Date.parse(pipelineReadyAt(step, enteredAt));
-  return !Number.isNaN(stepDue) && now < stepDue;
+  const callbackDue = Date.parse(lead.scheduled_until);
+  return !Number.isNaN(callbackDue) && now < callbackDue;
 }
 
 export function pipelineCardVisualState(lead, step, now = Date.now()) {
@@ -225,7 +240,7 @@ export function pipelineCardVisualState(lead, step, now = Date.now()) {
 }
 
 function pipelineTimerLabel(lead, step, enteredAt, now = Date.now()) {
-  if (step === PIPELINE_DIALED_STEP && lead.status === "dialed") {
+  if (step === PIPELINE_NO_ANSWER_STEP && lead.status === "dialed") {
     if (!lead.scheduled_until) return "Callback — ready to dial";
     const due = Date.parse(lead.scheduled_until);
     if (Number.isNaN(due)) return "Callback — ready to dial";
@@ -273,26 +288,15 @@ function callbackEnteredAt(lead) {
 }
 
 export function effectivePipelineStep(lead) {
-  if (lead.status === "dialed") return PIPELINE_DIALED_STEP;
+  if (!lead) return null;
+  if (lead.status === "closed") return null;
+  if (lead.status === "new") return PIPELINE_NEW_STEP;
+  if (lead.status === "dialed") return PIPELINE_NO_ANSWER_STEP;
+  if (lead.status === "contact_engaged" || lead.status === "qualified") return PIPELINE_FOLLOW_UP_STEP;
+  if (lead.status === "booked") return PIPELINE_BOOKED_STEP;
   const stored = String(lead.pipeline_step || "").trim();
-  if (getPipelineStepKeys().includes(stored)) {
-    if (lead.status === "contact_engaged" && stored === PIPELINE_DIALED_STEP) {
-      return PIPELINE_SEND_INFO_STEP;
-    }
-    return stored;
-  }
-  if (lead.status === "contact_engaged") return PIPELINE_SEND_INFO_STEP;
-  if (lead.status === "qualified") {
-    if (stored) return stored;
-    const steps = getPipelineSteps();
-    const tail = steps.find((s) => !PIPELINE_LOCKED_STEP_KEYS.includes(s.key));
-    return tail?.key || PIPELINE_SEND_INFO_STEP;
-  }
-  if (lead.status === "booked") {
-    const history = lead.pipeline_history || [];
-    if (history.length) return history[history.length - 1].step;
-    return PIPELINE_SEND_INFO_STEP;
-  }
+  if (LEGACY_PIPELINE_STEP_MAP[stored]) return LEGACY_PIPELINE_STEP_MAP[stored];
+  if (getPipelineStepKeys().includes(stored)) return stored;
   return null;
 }
 
@@ -305,30 +309,36 @@ export function pipelineStepEnteredAt(lead, step) {
   for (let index = history.length - 1; index >= 0; index -= 1) {
     if (history[index].step === step) return history[index].entered_at;
   }
-  if (step === PIPELINE_SEND_INFO_STEP && lead.status === "contact_engaged") {
+  if (step === PIPELINE_FOLLOW_UP_STEP && (lead.status === "contact_engaged" || lead.status === "qualified")) {
     return sendInfoEnteredAt(lead);
   }
-  if (step === PIPELINE_DIALED_STEP && lead.status === "dialed") {
+  if (step === PIPELINE_NO_ANSWER_STEP && lead.status === "dialed") {
     return callbackEnteredAt(lead);
   }
   return null;
 }
 
 function pipelineLeads() {
-  return state.leads.filter((lead) => {
-    if (lead.status === "dialed") return true;
-    if (lead.status === "contact_engaged") return true;
-    if (lead.status === "qualified") return true;
-    if (lead.status === "booked") return true;
-    if (String(lead.pipeline_step || "").trim()) return true;
-    if ((lead.pipeline_history || []).length > 0) return true;
-    return false;
-  });
+  return state.leads.filter((lead) => effectivePipelineStep(lead) !== null);
+}
+
+function pipelineClosedLeads() {
+  return state.leads.filter((lead) => lead.status === "closed");
+}
+
+function isWrongNumberLead(lead) {
+  return String(lead[LAST_CALL_DISPOSITION_FIELD] || "").trim() === "wrong_number";
 }
 
 export function pipelineBoardSignature() {
   const rev = String(state.pipeline_revision ?? "");
-  return [rev, ...pipelineLeads().map((lead) => {
+  const closedSig = pipelineClosedLeads().map((lead) => [
+    lead.id,
+    lead.status,
+    lead[LAST_CALL_DISPOSITION_FIELD],
+    leadNotes(lead),
+  ].join("|")).join("\n");
+  return [rev, "closed:", closedSig, ...pipelineLeads().map((lead) => {
     const step = effectivePipelineStep(lead) || "";
     const touches = leadMarketingTouches(lead)
       .map((t) => `${t.kind}:${t.at}`)
@@ -339,6 +349,7 @@ export function pipelineBoardSignature() {
       step,
       lead.pipeline_step_entered_at,
       lead.scheduled_until,
+      lead[LAST_CALL_DISPOSITION_FIELD],
       pipelineStepEnteredAt(lead, step),
       leadNotes(lead),
       lead.transcript?.length || 0,
@@ -428,7 +439,7 @@ function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen)
   timer.className = "pipeline-card-timer";
   timer.dataset.pipelineTimer = "true";
   timer.textContent = pipelineTimerLabel(lead, step, enteredAt);
-  if (step === PIPELINE_DIALED_STEP && lead.status === "dialed" && lead.scheduled_until) {
+  if (step === PIPELINE_NO_ANSWER_STEP && lead.status === "dialed" && lead.scheduled_until) {
     timer.dataset.callbackUntil = lead.scheduled_until;
     timer.dataset.callbackPrefix = "Callback ";
   }
@@ -627,10 +638,10 @@ function bindColumnDrop(column, stepKey) {
     const storedStep = String(lead.pipeline_step || "").trim();
     const previous = effectivePipelineStep(lead);
     if (previous === stepKey && storedStep === stepKey) return;
-    if (!storedStep && stepKey === PIPELINE_SEND_INFO_STEP && previous === PIPELINE_SEND_INFO_STEP && lead.status === "contact_engaged") {
+    if (!storedStep && stepKey === PIPELINE_FOLLOW_UP_STEP && previous === PIPELINE_FOLLOW_UP_STEP && lead.status === "contact_engaged") {
       return;
     }
-    if (stepKey === PIPELINE_DIALED_STEP && lead.status === "dialed" && previous === PIPELINE_DIALED_STEP) {
+    if (stepKey === PIPELINE_NO_ANSWER_STEP && lead.status === "dialed" && previous === PIPELINE_NO_ANSWER_STEP) {
       return;
     }
     const fromStep = effectivePipelineStep(lead);
@@ -653,70 +664,127 @@ function bindColumnDrop(column, stepKey) {
   });
 }
 
+function columnHint(step) {
+  if (step.key === PIPELINE_NEW_STEP) return "Main dial list";
+  if (step.key === PIPELINE_NO_ANSWER_STEP) return "2h callback queue";
+  if (step.key === PIPELINE_FOLLOW_UP_STEP) return "Out of auto-dial";
+  if (step.key === PIPELINE_BOOKED_STEP) return "Meetings booked";
+  return "No step timer";
+}
+
+function renderPipelineColumn(board, stepKey, stepLabel, leads, step, panelState) {
+  const column = document.createElement("section");
+  column.className = "pipeline-column";
+  column.dataset.pipelineStep = stepKey;
+
+  const head = document.createElement("header");
+  head.className = "pipeline-column-head";
+  const title = document.createElement("h3");
+  title.textContent = stepLabel;
+  const count = document.createElement("span");
+  count.className = "pipeline-column-count";
+  const inStep = sortLeadsInStep(
+    leads.filter((lead) => effectivePipelineStep(lead) === stepKey),
+    stepKey,
+  );
+  count.textContent = String(inStep.length);
+  const wait = document.createElement("span");
+  wait.className = "pipeline-column-wait";
+  wait.textContent = columnHint(step || { key: stepKey });
+  head.append(title, count, wait);
+
+  const list = document.createElement("div");
+  list.className = "pipeline-column-list";
+  list.setAttribute("role", "list");
+  for (const lead of inStep) {
+    list.append(buildCard(
+      lead,
+      stepKey,
+      panelState.openCard.has(lead.id),
+      panelState.openNotes.has(lead.id),
+      panelState.openTranscript.has(lead.id),
+      panelState.openTouches.has(lead.id),
+    ));
+  }
+
+  column.append(head, list);
+  bindColumnDrop(list, stepKey);
+  bindColumnDrop(column, stepKey);
+  board.append(column);
+}
+
+function renderClosedArchiveColumn(board, label, leads, stepKey, panelState) {
+  const column = document.createElement("section");
+  column.className = "pipeline-column pipeline-column-archive";
+  column.dataset.pipelineStep = stepKey;
+
+  const head = document.createElement("header");
+  head.className = "pipeline-column-head";
+  const title = document.createElement("h3");
+  title.textContent = label;
+  const count = document.createElement("span");
+  count.className = "pipeline-column-count";
+  count.textContent = String(leads.length);
+  const wait = document.createElement("span");
+  wait.className = "pipeline-column-wait";
+  wait.textContent = "Not in dial pools";
+  head.append(title, count, wait);
+
+  const list = document.createElement("div");
+  list.className = "pipeline-column-list";
+  list.setAttribute("role", "list");
+  for (const lead of leads) {
+    list.append(buildCard(
+      lead,
+      stepKey,
+      panelState.openCard.has(lead.id),
+      panelState.openNotes.has(lead.id),
+      panelState.openTranscript.has(lead.id),
+      panelState.openTouches.has(lead.id),
+    ));
+  }
+  column.append(head, list);
+  board.append(column);
+}
+
 export function renderPipelineBoard() {
   if (S.dashboardTab !== "pipeline") return;
   const board = byId("pipelineBoard");
+  const archiveBoard = byId("pipelineArchiveBoard");
   const empty = byId("pipelineBoardEmpty");
   if (!board) return;
 
   const leads = pipelineLeads();
-  const openCard = openPipelinePanelIds(".pipeline-card-expand");
-  const openNotes = openPipelinePanelIds(".pipeline-card-notes");
-  const openTranscript = openPipelinePanelIds(".pipeline-card-transcript");
-  const openTouches = openPipelinePanelIds(".pipeline-card-touches");
-  byId("pipelineBoardSummary").textContent = leads.length === 1 ? "1 on board" : `${leads.length} on board`;
-  empty.hidden = leads.length > 0;
+  const closed = pipelineClosedLeads();
+  const panelState = {
+    openCard: openPipelinePanelIds(".pipeline-card-expand"),
+    openNotes: openPipelinePanelIds(".pipeline-card-notes"),
+    openTranscript: openPipelinePanelIds(".pipeline-card-transcript"),
+    openTouches: openPipelinePanelIds(".pipeline-card-touches"),
+  };
+  const onBoard = leads.length + closed.length;
+  byId("pipelineBoardSummary").textContent = onBoard === 1 ? "1 on board" : `${onBoard} on board`;
+  empty.hidden = onBoard > 0;
   board.hidden = leads.length === 0;
   board.replaceChildren();
 
   for (const step of pipelineStepsNow()) {
-    const column = document.createElement("section");
-    column.className = "pipeline-column";
-    column.dataset.pipelineStep = step.key;
+    renderPipelineColumn(board, step.key, step.label, leads, step, panelState);
+  }
 
-    const head = document.createElement("header");
-    head.className = "pipeline-column-head";
-    const title = document.createElement("h3");
-    title.textContent = step.label;
-    const count = document.createElement("span");
-    count.className = "pipeline-column-count";
-    const inStep = sortLeadsInStep(
-      leads.filter((lead) => effectivePipelineStep(lead) === step.key),
-      step.key,
-    );
-    count.textContent = String(inStep.length);
-    const wait = document.createElement("span");
-    wait.className = "pipeline-column-wait";
-    {
-      const wh = Number(step.wait_hours) || 0;
-      let hint;
-      if (step.key === PIPELINE_DIALED_STEP) hint = "2h callback queue";
-      else if (step.key === PIPELINE_SEND_INFO_STEP) hint = "No wait before next column";
-      else if (wh <= 0) hint = "No step timer";
-      else if (wh >= 24) hint = `~${Math.round(wh / 24)}d to next step`;
-      else hint = `~${wh}h to next step`;
-      wait.textContent = hint;
+  if (archiveBoard) {
+    archiveBoard.replaceChildren();
+    const disqualified = closed.filter((lead) => !isWrongNumberLead(lead));
+    const wrongNumbers = closed.filter((lead) => isWrongNumberLead(lead));
+  const archiveSummary = byId("pipelineArchiveSummary");
+    if (archiveSummary) {
+      const parts = [];
+      if (disqualified.length) parts.push(`${disqualified.length} disqualified`);
+      if (wrongNumbers.length) parts.push(`${wrongNumbers.length} wrong number`);
+      archiveSummary.textContent = parts.length ? parts.join(" · ") : "Empty";
     }
-    head.append(title, count, wait);
-
-    const list = document.createElement("div");
-    list.className = "pipeline-column-list";
-    list.setAttribute("role", "list");
-    for (const lead of inStep) {
-      list.append(buildCard(
-        lead,
-        step.key,
-        openCard.has(lead.id),
-        openNotes.has(lead.id),
-        openTranscript.has(lead.id),
-        openTouches.has(lead.id),
-      ));
-    }
-
-    column.append(head, list);
-    bindColumnDrop(list, step.key);
-    bindColumnDrop(column, step.key);
-    board.append(column);
+    if (disqualified.length) renderClosedArchiveColumn(archiveBoard, "Disqualified", disqualified, "disqualified", panelState);
+    if (wrongNumbers.length) renderClosedArchiveColumn(archiveBoard, "Wrong number", wrongNumbers, "wrong_number", panelState);
   }
 }
 
@@ -729,7 +797,7 @@ export function tickPipelineTimers() {
     const lead = state.leads.find((item) => item.id === card.dataset.leadId);
     if (!lead) continue;
     const enteredAt = pipelineStepEnteredAt(lead, step);
-    if (step === PIPELINE_DIALED_STEP && lead.status === "dialed" && lead.scheduled_until) {
+    if (step === PIPELINE_NO_ANSWER_STEP && lead.status === "dialed" && lead.scheduled_until) {
       node.textContent = pipelineTimerLabel(lead, step, enteredAt, now);
       node.dataset.callbackUntil = lead.scheduled_until;
       node.dataset.callbackPrefix = "Callback ";

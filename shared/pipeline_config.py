@@ -1,27 +1,30 @@
-"""Configurable CRM pipeline steps: Dialed + Contacted (engaged) (call_1) are fixed; the rest are user-defined."""
+"""Configurable CRM pipeline steps (fixed four-column disposition board)."""
 
 import json
 import re
 from copy import deepcopy
 
 from shared.vocabulary import (
-    PIPELINE_DIALED_STEP,
-    PIPELINE_SEND_INFO_STEP,
+    PIPELINE_BOOKED_STEP,
+    PIPELINE_FOLLOW_UP_STEP,
+    PIPELINE_NEW_STEP,
+    PIPELINE_NO_ANSWER_STEP,
     PIPELINE_STEPS as DEFAULT_PIPELINE_STEPS,
 )
 
 _PIPELINE_STEP_KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 _MAX_PIPELINE_KEY_LEN = 63
 
-# Only these two columns are not editable or removable.
-LOCKED_PIPELINE_KEYS = frozenset({PIPELINE_DIALED_STEP, PIPELINE_SEND_INFO_STEP})
+LOCKED_PIPELINE_KEYS = frozenset({
+    PIPELINE_NEW_STEP,
+    PIPELINE_NO_ANSWER_STEP,
+    PIPELINE_FOLLOW_UP_STEP,
+    PIPELINE_BOOKED_STEP,
+})
 
 
 def normalize_pipeline_step_key(raw):
-    """Turn user input into a valid step key: lowercase, letters/digits, underscores between words.
-
-    Examples: "Follow Up" -> "follow_up", "Email #1" -> "email_1", "123" -> "step_123".
-    Returns "" if nothing usable remains."""
+    """Turn user input into a valid step key: lowercase, letters/digits, underscores between words."""
     s = str(raw or "").strip().lower()
     parts = []
     buf = []
@@ -46,8 +49,8 @@ def normalize_pipeline_step_key(raw):
         return ""
     return key
 
+
 _DEFAULT_BY_KEY = {item["key"]: dict(item) for item in DEFAULT_PIPELINE_STEPS}
-_DEFAULT_TAIL_KEYS = [item["key"] for item in DEFAULT_PIPELINE_STEPS if item["key"] not in LOCKED_PIPELINE_KEYS]
 
 
 def _as_step_dict(raw):
@@ -73,91 +76,69 @@ def _as_step_dict(raw):
 
 
 def parse_custom_pipeline_steps_json(text):
-    """Parse stored JSON list of custom tail steps. Returns (steps, error_message)."""
-    stripped = str(text or "").strip()
-    if not stripped:
-        return [], None
-    try:
-        data = json.loads(stripped)
-    except json.JSONDecodeError as exc:
-        return [], f"Pipeline steps JSON is not valid: {exc}"
-    if not isinstance(data, list):
-        return [], "Pipeline steps must be a JSON array."
-    seen = set()
-    out = []
-    for item in data:
-        step = _as_step_dict(item)
-        if step is None:
-            return [], "Each step needs a valid key, label, and wait_hours (non-negative hours)."
-        if step["key"] in seen:
-            return [], f"Duplicate step key: {step['key']}"
-        seen.add(step["key"])
-        out.append(step)
-    return out, None
+    """Legacy custom steps JSON is ignored; pipeline is fixed to four disposition columns."""
+    return [], None
 
 
 def merge_pipeline_steps(custom_tail):
-    """Full ordered step list: locked head + custom tail (defaults when custom empty)."""
-    head = [
-        dict(_DEFAULT_BY_KEY[PIPELINE_DIALED_STEP]),
-        dict(_DEFAULT_BY_KEY[PIPELINE_SEND_INFO_STEP]),
-    ]
-    if not custom_tail:
-        tail = [dict(_DEFAULT_BY_KEY[k]) for k in _DEFAULT_TAIL_KEYS]
-    else:
-        tail = [dict(s) for s in custom_tail]
-    return head + tail
+    """Full ordered step list: New → No answer → Follow up → Booked."""
+    return [dict(_DEFAULT_BY_KEY[key]) for key in (
+        PIPELINE_NEW_STEP,
+        PIPELINE_NO_ANSWER_STEP,
+        PIPELINE_FOLLOW_UP_STEP,
+        PIPELINE_BOOKED_STEP,
+    )]
 
 
 def resolve_pipeline_steps(account_values):
     """Steps for API/catalog from env/account settings."""
-    raw = ""
-    if account_values:
-        raw = str(account_values.get("PIPELINE_CUSTOM_STEPS_JSON") or "").strip()
-    custom, _err = parse_custom_pipeline_steps_json(raw)
-    return merge_pipeline_steps(custom)
+    return merge_pipeline_steps([])
 
 
 def validate_pipeline_tail_payload(steps):
-    """Validate user POST body steps (tail only). Returns (normalized_list, error_message)."""
-    if not isinstance(steps, list):
-        return None, "Expected a JSON array of steps."
-    if len(steps) > 40:
-        return None, "At most 40 custom pipeline steps."
-    seen = set()
-    out = []
-    for item in steps:
-        if not isinstance(item, dict):
-            return None, "Each step must be an object."
-        step = _as_step_dict(item)
-        if step is None:
-            return None, "Each step needs key (a-z, numbers, underscore), label, and wait_hours."
-        if step["key"] in seen:
-            return None, f"Duplicate key: {step['key']}"
-        seen.add(step["key"])
-        out.append(step)
-    return out, None
+    """Custom pipeline tails are no longer editable."""
+    return None, "Pipeline columns are fixed (New, No answer, Follow up, Booked)."
 
 
 def migrate_leads_pipeline_keys(leads, old_keys, new_keys, send_info_step, dialed_step):
-    """Remap pipeline_step / pipeline_history when step keys disappear. Returns lead ids touched."""
-    old_keys = set(old_keys)
+    """Remap pipeline_step when step keys change. Returns lead ids touched."""
+    follow_up = PIPELINE_FOLLOW_UP_STEP
+    no_answer = PIPELINE_NO_ANSWER_STEP
+    legacy_map = {
+        "dialed": no_answer,
+        "call_1": follow_up,
+        "email_1": follow_up,
+        "linkedin_add": follow_up,
+        "call_2": follow_up,
+        "email_2": follow_up,
+        "linkedin_message": follow_up,
+        "call_3": follow_up,
+        "email_3": follow_up,
+        "any_channel": follow_up,
+        "qualified": follow_up,
+    }
     new_keys = set(new_keys)
-    removed = old_keys - new_keys
-    if not removed:
-        return []
-    fallback_send = send_info_step
     touched = []
 
     def map_step(key, status):
         k = str(key or "").strip()
         if k in new_keys:
             return k, False
-        if k in removed:
-            if status == "dialed":
-                return dialed_step, True
-            return fallback_send, True
-        return k, False
+        if k in legacy_map:
+            mapped = legacy_map[k]
+            if mapped in new_keys:
+                return mapped, True
+        if not k and status == "new":
+            return PIPELINE_NEW_STEP, False
+        if status == "new":
+            return PIPELINE_NEW_STEP, True
+        if status == "dialed":
+            return no_answer, True
+        if status in ("contact_engaged", "qualified"):
+            return follow_up, True
+        if status == "booked":
+            return PIPELINE_BOOKED_STEP, True
+        return follow_up, bool(k)
 
     for lead in leads:
         changed = False

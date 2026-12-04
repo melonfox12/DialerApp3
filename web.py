@@ -6,6 +6,8 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
+from shared.e2e_audit import audit_enabled, read_audit_lines
+
 from _web.hooks import dispatch_twilio_hook
 from _web.respond import HandlerMixin
 from features import (
@@ -40,6 +42,13 @@ def get_auth_config(request):
 def get_health(request):
     payload = request.runtime.health()
     request.send_json(200 if payload.get("ok") else 503, payload)
+
+
+def get_e2e_audit_log(request):
+    request.send_json(200, {
+        "enabled": audit_enabled(),
+        "lines": read_audit_lines(),
+    })
 
 
 def get_auth_me(request):
@@ -94,6 +103,7 @@ def ingest_client_debug(request):
 SYSTEM_ROUTES = [
     ("GET", "/api/auth/config", get_auth_config, "none"),
     ("GET", "/api/health", get_health, "none"),
+    ("GET", "/api/e2e/audit-log", get_e2e_audit_log, "none"),
     ("GET", "/api/auth/me", get_auth_me, "none"),
     ("GET", "/api/account/setup", get_account_setup, "GET reads"),
     ("POST", "/api/debug", ingest_client_debug, "debug"),

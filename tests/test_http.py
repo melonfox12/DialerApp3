@@ -444,6 +444,7 @@ class DebugRedactionTests(unittest.TestCase):
 EXPECTED_ROUTES = {
     ("GET", "/api/auth/config"),
     ("GET", "/api/health"),
+    ("GET", "/api/e2e/audit-log"),
     ("GET", "/api/auth/me"),
     ("POST", "/api/debug"),
     ("GET", "/api/settings"),

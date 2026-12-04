@@ -5,7 +5,7 @@ from pathlib import Path
 
 from features._prospects.csv_import import build_manual_lead, parse_csv
 from features.prospects import ProspectStore
-from shared.vocabulary import PIPELINE_SEND_INFO_STEP
+from shared.vocabulary import PIPELINE_FOLLOW_UP_STEP
 from tests.test_transcript_storage.fixtures import FakeSupabaseClient, prospect
 
 
@@ -52,18 +52,16 @@ class ManualProspectTests(unittest.TestCase):
             saved = ProspectStore(Path(directory) / "crm.json").snapshot()[0]
             self.assertEqual(saved["contact_name"], "Ada Lovelace")
 
-    def test_send_info_status_places_pipeline_on_call_1_and_manual_step_sticks(self):
+    def test_follow_up_status_places_pipeline_on_follow_up_column(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm.json")
             crm.leads = [prospect()]
             crm.save()
             updated = crm.set_status("prospect-1", "contact_engaged")
-            self.assertEqual(updated["pipeline_step"], PIPELINE_SEND_INFO_STEP)
-            moved = crm.set_pipeline_step("prospect-1", "email_1")
-            self.assertEqual(moved["pipeline_step"], "email_1")
+            self.assertEqual(updated["pipeline_step"], PIPELINE_FOLLOW_UP_STEP)
             crm.set_status("prospect-1", "dialed")
             back = crm.set_status("prospect-1", "contact_engaged")
-            self.assertEqual(back["pipeline_step"], PIPELINE_SEND_INFO_STEP)
+            self.assertEqual(back["pipeline_step"], PIPELINE_FOLLOW_UP_STEP)
 
     def test_field_update_rejects_bad_and_duplicate_phones(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -234,7 +232,7 @@ class DialCapTests(unittest.TestCase):
             crm.leads = [prospect()]
             for index in range(4):
                 crm.append_call_log("prospect-1", {"id": f"dial-{index}", "started_at": f"2026-01-0{index + 1}T12:00:00+00:00"})
-            self.assertEqual(crm.snapshot()[0]["status"], "dialed")
+            self.assertEqual(crm.snapshot()[0]["status"], "new")
             crm.append_call_log("prospect-1", {"id": "dial-4", "started_at": "2026-01-05T12:00:00+00:00"})
             self.assertEqual(crm.snapshot()[0]["status"], "closed")
 
@@ -251,7 +249,7 @@ class DialCapTests(unittest.TestCase):
                         "connected": index == 2,
                     },
                 )
-            self.assertEqual(crm.snapshot()[0]["status"], "dialed")
+            self.assertEqual(crm.snapshot()[0]["status"], "new")
 
     def test_enforce_dial_caps_backfills_prospects_already_at_five_dials(self):
         with tempfile.TemporaryDirectory() as directory:

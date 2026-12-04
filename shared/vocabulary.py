@@ -53,7 +53,8 @@ USER_SELECTABLE_CRM_STATUS_KEYS = tuple(
     key for key in STATUS_KEYS if key != AGENT_USE_STATUS
 )
 # Auto-dial pool modes on the Dialer (timezone filter stacks on top).
-DIAL_POOL_STATUSES = ("new", "contact_engaged")
+CALLBACK_DIAL_POOL_STATUS = "callbacks"
+DIAL_POOL_STATUSES = ("new", CALLBACK_DIAL_POOL_STATUS)
 DEFAULT_DIAL_POOL_STATUS = "new"
 DEFAULT_BUSINESS_TYPE = "pest control"
 DIAL_BUSINESS_TYPE_OPTIONS = (
@@ -78,7 +79,10 @@ def dial_business_type_label(key):
         if item["key"].casefold() == folded:
             return item["label"]
     return str(key or "").strip()
-DIAL_POOL_STATUS_LABELS = {"new": "New", "contact_engaged": "Contact (engaged)"}
+DIAL_POOL_STATUS_LABELS = {"new": "New", CALLBACK_DIAL_POOL_STATUS: "Callbacks"}
+# Stored on the prospect when a call disposition is chosen (dialer + CRM sync).
+LAST_CALL_DISPOSITION_FIELD = "last_call_disposition"
+CALLBACK_QUEUED_AT_FIELD = "callback_queued_at"
 # Five or more dials with no live contact → closed (dial-cap rule).
 NO_ANSWER_DISQUALIFY_MIN_DIALS = 5
 # Back-compat name for imports/tests that referenced the old cap constant.
@@ -111,10 +115,14 @@ NOV5_2026_STATIC_CALLBACK_SETTING = "NOV5_2026_STATIC_CALLBACK_DONE"
 
 DISPOSITION_TO_STATUS = {
     "booked": "booked",
+    "follow_up": "contact_engaged",
+    "no_answer": "dialed",
+    "disqualified": "closed",
+    "wrong_number": "closed",
+    # Legacy disposition keys (recorded calls, imports).
     "callback": "dialed",
     "send_info": "contact_engaged",
     "not_interested": "closed",
-    "no_answer": "dialed",
     "do_not_call": "closed",
 }
 
@@ -175,23 +183,20 @@ TREND_DAILY_LIMIT_DAYS = 84
 STAGES = ("idle", "dialing", "ringing", "connected", "wrapup", "paused")
 CALL_STATES = ("creating", "calling agent", "ringing", "live", "cancelled", "ended", "skipped")
 
-# CRM pipeline kanban (Send info follow-up). Steps are fixed; spacing drives the ready timer.
-PIPELINE_DIALED_STEP = "dialed"
-PIPELINE_SEND_INFO_STEP = "call_1"
-# Pipeline card status menu (subset of CRM statuses).
-# Pipeline cards no longer show a status menu; status follows the column (synced in CRM).
+# CRM pipeline kanban — four main columns; disqualified/wrong number render in a collapsible section.
+PIPELINE_NEW_STEP = "new"
+PIPELINE_NO_ANSWER_STEP = "no_answer"
+PIPELINE_FOLLOW_UP_STEP = "follow_up"
+PIPELINE_BOOKED_STEP = "booked"
+# Legacy step keys (existing CRM rows) map in the client via effectivePipelineStep.
+PIPELINE_DIALED_STEP = PIPELINE_NO_ANSWER_STEP
+PIPELINE_SEND_INFO_STEP = PIPELINE_FOLLOW_UP_STEP
 PIPELINE_CRM_STATUS_KEYS = ()
 PIPELINE_STEPS = (
-    {"key": "dialed", "label": "Dialed", "wait_hours": 0},
-    {"key": "call_1", "label": "Contacted (engaged)", "wait_hours": 0},
-    {"key": "email_1", "label": "Email 1", "wait_hours": 36},
-    {"key": "linkedin_add", "label": "LinkedIn add request", "wait_hours": 36},
-    {"key": "call_2", "label": "Call 2", "wait_hours": 36},
-    {"key": "email_2", "label": "Email 2", "wait_hours": 36},
-    {"key": "linkedin_message", "label": "LinkedIn message", "wait_hours": 36},
-    {"key": "call_3", "label": "Call 3", "wait_hours": 36},
-    {"key": "email_3", "label": "Email 3", "wait_hours": 36},
-    {"key": "any_channel", "label": "Any channel (every 60–90 days)", "wait_hours": 75 * 24},
+    {"key": PIPELINE_NEW_STEP, "label": "New", "wait_hours": 0},
+    {"key": PIPELINE_NO_ANSWER_STEP, "label": "No answer", "wait_hours": 0},
+    {"key": PIPELINE_FOLLOW_UP_STEP, "label": "Follow up", "wait_hours": 0},
+    {"key": PIPELINE_BOOKED_STEP, "label": "Booked", "wait_hours": 0},
 )
 PIPELINE_STEP_KEYS = tuple(item["key"] for item in PIPELINE_STEPS)
 PIPELINE_FIRST_STEP = PIPELINE_STEP_KEYS[0]
@@ -205,11 +210,17 @@ def pipeline_wait_hours(step_key):
 def pipeline_step_to_status(step_key):
     """CRM status for a prospect in this pipeline column (keys are stable; labels are UI)."""
     k = str(step_key or "").strip()
-    if k == PIPELINE_DIALED_STEP:
+    if k in (PIPELINE_NEW_STEP, "step_new"):
+        return "new"
+    if k in (PIPELINE_NO_ANSWER_STEP, "dialed"):
         return "dialed"
-    if k == PIPELINE_SEND_INFO_STEP:
+    if k in (PIPELINE_FOLLOW_UP_STEP, "call_1"):
         return "contact_engaged"
-    return "qualified"
+    if k == PIPELINE_BOOKED_STEP:
+        return "booked"
+    if k == "qualified":
+        return "contact_engaged"
+    return "new"
 
 TIMEZONE_NAMES = {
     "Eastern": "America/New_York",
@@ -465,8 +476,14 @@ def browser_vocabulary():
         "callbackStatusHours": NO_PICKUP_CALLBACK_HOURS,
         "pipelineSteps": [dict(item) for item in PIPELINE_STEPS],
         "pipelineFirstStep": PIPELINE_FIRST_STEP,
-        "pipelineDialedStep": PIPELINE_DIALED_STEP,
-        "pipelineSendInfoStep": PIPELINE_SEND_INFO_STEP,
+        "pipelineNewStep": PIPELINE_NEW_STEP,
+        "pipelineNoAnswerStep": PIPELINE_NO_ANSWER_STEP,
+        "pipelineFollowUpStep": PIPELINE_FOLLOW_UP_STEP,
+        "pipelineBookedStep": PIPELINE_BOOKED_STEP,
+        "pipelineDialedStep": PIPELINE_NO_ANSWER_STEP,
+        "pipelineSendInfoStep": PIPELINE_FOLLOW_UP_STEP,
+        "callbackDialPoolStatus": CALLBACK_DIAL_POOL_STATUS,
+        "lastCallDispositionField": LAST_CALL_DISPOSITION_FIELD,
         "pipelineCrmStatusKeys": list(PIPELINE_CRM_STATUS_KEYS),
         "settingKeys": list(SETTING_KEYS),
         "secretInputs": [dict(item) for item in SECRET_INPUTS],

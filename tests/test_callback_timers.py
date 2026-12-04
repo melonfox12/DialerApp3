@@ -17,7 +17,7 @@ def _lead(lead_id, phone="+12025550101", name="Ada"):
 
 
 class CallbackTimerTests(unittest.TestCase):
-    def test_total_dials_row_sets_callback_from_new(self):
+    def test_total_dials_row_does_not_auto_callback_from_new(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm")
             crm.leads = [_lead("a")]
@@ -30,10 +30,8 @@ class CallbackTimerTests(unittest.TestCase):
                 "connected": False,
             })
             lead = crm.snapshot()[0]
-            self.assertEqual(lead["status"], "dialed")
-            remaining = datetime.fromisoformat(lead["scheduled_until"]) - utc_now()
-            self.assertGreater(remaining, timedelta(hours=NO_PICKUP_CALLBACK_HOURS) - timedelta(seconds=5))
-            self.assertLessEqual(remaining, timedelta(hours=NO_PICKUP_CALLBACK_HOURS))
+            self.assertEqual(lead["status"], "new")
+            self.assertIsNone(lead.get("scheduled_until"))
 
     def test_total_dials_row_keeps_send_info(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -74,8 +72,7 @@ class CallbackTimerTests(unittest.TestCase):
             call["call_uuid"] = "CA-x"
             ended._call_ended(dialer, call, {"CallStatus": "no-answer", "CallDuration": "0"})
             lead = crm.snapshot()[0]
-            self.assertEqual(lead["status"], "dialed")
-            self.assertTrue(lead["scheduled_until"])
+            self.assertEqual(lead["status"], "new")
 
     def test_active_callback_is_not_reset_by_another_dial_row(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -91,7 +88,7 @@ class CallbackTimerTests(unittest.TestCase):
             })
             self.assertEqual(crm.snapshot()[0]["scheduled_until"], manual["scheduled_until"])
 
-    def test_repair_new_leads_with_dial_log(self):
+    def test_repair_new_leads_with_dial_log_no_auto_callback(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm")
             with crm.lock:
@@ -106,10 +103,9 @@ class CallbackTimerTests(unittest.TestCase):
                     }],
                 }]
                 crm.save()
-            self.assertEqual(crm.repair_total_dials_callbacks(), 1)
+            self.assertEqual(crm.repair_total_dials_callbacks(), 0)
             lead = crm.snapshot()[0]
-            self.assertEqual(lead["status"], "dialed")
-            self.assertTrue(lead["scheduled_until"])
+            self.assertEqual(lead["status"], "new")
 
     def test_repair_skips_without_call_log(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -157,8 +153,8 @@ class CallbackTimerTests(unittest.TestCase):
 
     def test_apply_total_dials_callback_status_unit(self):
         lead = _lead("x")
-        self.assertTrue(apply_total_dials_callback_status(lead, {"connected": False}))
-        self.assertEqual(lead["status"], "dialed")
+        self.assertFalse(apply_total_dials_callback_status(lead, {"connected": False}))
+        self.assertEqual(lead["status"], "new")
 
     def test_nov5_migration_static_callback_for_matching_new_leads(self):
         from pathlib import Path

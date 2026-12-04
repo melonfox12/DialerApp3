@@ -126,17 +126,25 @@ class DialPolicyTests(unittest.TestCase):
             ),
         ]
         pool_ids = {item["id"] for item in pool_leads(rows, pool_status="new", busy_ids=set(), now=now)}
-        self.assertEqual(pool_ids, {"new1", "cb_ready"})
+        self.assertEqual(pool_ids, {"new1"})
+        callback_ids = {item["id"] for item in pool_leads(rows, pool_status="callbacks", busy_ids=set(), now=now)}
+        self.assertEqual(callback_ids, {"cb_ready"})
 
-    def test_pool_respects_send_info_mode(self):
+    def test_pool_respects_callbacks_mode(self):
         rows = [
             lead(id="n", status="new", contact_name="New Person"),
-            lead(id="s", status="contact_engaged", contact_name="Info Person", phone="+12025550124"),
+            lead(
+                id="cb",
+                status="dialed",
+                contact_name="Callback Person",
+                phone="+12025550124",
+                scheduled_until=None,
+            ),
         ]
         new_pool = pool_leads(rows, pool_status="new", busy_ids=set(), now=utc_now())
-        info_pool = pool_leads(rows, pool_status="contact_engaged", busy_ids=set(), now=utc_now())
+        callback_pool = pool_leads(rows, pool_status="callbacks", busy_ids=set(), now=utc_now())
         self.assertEqual([item["id"] for item in new_pool], ["n"])
-        self.assertEqual([item["id"] for item in info_pool], ["s"])
+        self.assertEqual([item["id"] for item in callback_pool], ["cb"])
 
     def test_fifth_dial_cap_without_live_contact(self):
         row = lead()

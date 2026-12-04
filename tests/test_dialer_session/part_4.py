@@ -432,7 +432,7 @@ class Part4:
             )
             self.assertEqual(dialer.public_state()["timezone_groups"][0]["count"], 1)
 
-    def test_send_info_pool_mode_only_dials_send_info_prospects(self):
+    def test_callbacks_pool_mode_only_dials_ready_callbacks(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm.json")
             new_lead = {
@@ -440,18 +440,18 @@ class Part4:
                 "phone": "+12025550101", "timezone": "Eastern", "status": "new",
                 "scheduled_until": None, "transcript": [], "fields": {},
             }
-            contact_engaged_lead = {
-                "id": "info-1", "name": "Info", "business": "Shop",
-                "phone": "+12025550102", "timezone": "Eastern", "status": "contact_engaged",
+            callback_lead = {
+                "id": "cb-1", "name": "Callback", "business": "Shop",
+                "phone": "+12025550102", "timezone": "Eastern", "status": "dialed",
                 "scheduled_until": None, "transcript": [], "fields": {},
             }
-            crm.leads = [new_lead, contact_engaged_lead]
+            crm.leads = [new_lead, callback_lead]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
             dialer.session = new_session()
             self.assertEqual([lead["id"] for lead in dialer.public_state()["pool"]], ["new-1"])
-            dialer.set_pool_filters(pool_status="contact_engaged")
-            self.assertEqual(dialer.public_state()["dial_pool_status"], "contact_engaged")
-            self.assertEqual([lead["id"] for lead in dialer.public_state()["pool"]], ["info-1"])
+            dialer.set_pool_filters(pool_status="callbacks")
+            self.assertEqual(dialer.public_state()["dial_pool_status"], "callbacks")
+            self.assertEqual([lead["id"] for lead in dialer.public_state()["pool"]], ["cb-1"])
 
     def test_a_line_with_no_twilio_update_is_released(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -28,6 +28,8 @@ PORT = int(os.environ.get("E2E_PORT", "8000"))
 
 def main():
     tmp = tempfile.mkdtemp(prefix="dialer-e2e-")
+    audit_log = os.path.join(tmp, "e2e-audit.jsonl")
+    os.environ["DIALER_E2E_AUDIT_LOG"] = audit_log
     import features.accounts as accounts
 
     saved_env = {key: os.environ.pop(key) for key in _ISOLATED if key in os.environ}

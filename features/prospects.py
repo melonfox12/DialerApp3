@@ -11,6 +11,7 @@ from features._prospects.dial_archive import is_dial_archive_storage_lead
 from features._prospects.dial_records import is_dial_records_storage_lead
 from features._prospects.csv_export import csv_bytes_for
 from features._prospects.csv_import import parse_csv, update_lead_fields
+from shared.e2e_audit import record_prospect_routing
 from shared.prospect_schema import active_leads, days_since_signal, display_name
 from shared.dial_policy import (
     apply_static_callback_status,
@@ -40,9 +41,14 @@ from shared.vocabulary import (
     MANUAL_CALLBACK_HOURS,
     NEVER_DIAL_STATUSES,
     NOV5_2026_STATIC_CALLBACK_DATE,
-    PIPELINE_DIALED_STEP,
+    CALLBACK_QUEUED_AT_FIELD,
+    DISPOSITION_TO_STATUS,
+    LAST_CALL_DISPOSITION_FIELD,
+    PIPELINE_BOOKED_STEP,
+    PIPELINE_FOLLOW_UP_STEP,
+    PIPELINE_NEW_STEP,
+    PIPELINE_NO_ANSWER_STEP,
     PIPELINE_FIRST_STEP,
-    PIPELINE_SEND_INFO_STEP,
     STATUS_KEYS,
     agent_use_status_text,
     canonical_status,
@@ -51,8 +57,8 @@ from shared.vocabulary import (
 )
 
 
-# Statuses whose pipeline column is derived from CRM status (Dialed / Contacted / tail = Qualified).
-PIPELINE_FOLLOW_STATUSES = frozenset({"dialed", "contact_engaged", "qualified"})
+# Statuses shown on the main pipeline board (disqualified / wrong number use status closed).
+PIPELINE_FOLLOW_STATUSES = frozenset({"new", "dialed", "contact_engaged", "qualified", "booked"})
 
 
 class ProspectStore:
@@ -64,22 +70,25 @@ class ProspectStore:
         self._pipeline_steps = merge_pipeline_steps([])
         self._pipeline_step_keys = frozenset(s["key"] for s in self._pipeline_steps)
         self.pipeline_revision = 0
+        with self.lock:
+            leads = self.backend.leads_locked()
+            touched = migrate_leads_pipeline_keys(
+                leads,
+                frozenset(),
+                self._pipeline_step_keys,
+                PIPELINE_FOLLOW_UP_STEP,
+                PIPELINE_NO_ANSWER_STEP,
+            )
+            for lead_id in touched:
+                lead = _copy_of(leads, lead_id)
+                self.backend.save_locked(lead)
+            if touched:
+                self.pipeline_revision += 1
         self.migrate_callback_timers_to_two_hours()
 
     def set_pipeline_schema(self, steps, *, migrate=False, previous_keys=None):
-        """Replace active pipeline steps (full ordered list including Dialed + Contacted (engaged) (call_1))."""
-        steps = [dict(s) for s in (steps or [])]
-        if len(steps) < 2:
-            raise ValueError("Pipeline must include Dialed and Contacted (engaged) (call_1).")
-        if steps[0]["key"] != PIPELINE_DIALED_STEP or steps[1]["key"] != PIPELINE_SEND_INFO_STEP:
-            raise ValueError("First columns must be Dialed then Contacted (engaged) (call_1).")
-        for item in steps[:2]:
-            try:
-                wh = int(item.get("wait_hours") or 0)
-            except (TypeError, ValueError):
-                wh = -1
-            if wh != 0:
-                raise ValueError("Dialed and Contacted (engaged) must use zero wait hours.")
+        """Replace active pipeline steps (fixed four disposition columns)."""
+        steps = merge_pipeline_steps([])
         old_keys = frozenset(previous_keys) if previous_keys is not None else frozenset(self._pipeline_step_keys)
         old_snapshot = [dict(s) for s in self._pipeline_steps]
         key_list = [str(s["key"]).strip() for s in steps]
@@ -94,7 +103,7 @@ class ProspectStore:
                 leads = self.backend.leads_locked()
                 self.backend.expire_locked(leads)
                 touched = migrate_leads_pipeline_keys(
-                    leads, old_keys, new_keys_set, PIPELINE_SEND_INFO_STEP, PIPELINE_DIALED_STEP,
+                    leads, old_keys, new_keys_set, PIPELINE_FOLLOW_UP_STEP, PIPELINE_NO_ANSWER_STEP,
                 )
                 for lead_id in touched:
                     lead = _copy_of(leads, lead_id)
@@ -123,7 +132,7 @@ class ProspectStore:
             leads = self.backend.leads_locked()
             self.backend.expire_locked(leads)
             touched = migrate_leads_pipeline_keys(
-                leads, frozenset(old_keys), new_keys, PIPELINE_SEND_INFO_STEP, PIPELINE_DIALED_STEP,
+                leads, frozenset(old_keys), new_keys, PIPELINE_FOLLOW_UP_STEP, PIPELINE_NO_ANSWER_STEP,
             )
             for lead_id in touched:
                 lead = _copy_of(leads, lead_id)
@@ -276,20 +285,33 @@ class ProspectStore:
 
     def add_lead(self, payload):
         lead = self.backend.add_lead(payload)
-        if canonical_status(lead.get("status")) == "contact_engaged":
-            lead = self.set_pipeline_step(lead["id"], PIPELINE_SEND_INFO_STEP)
+        status = canonical_status(lead.get("status"))
+        if status in PIPELINE_FOLLOW_STATUSES:
+            with self.lock:
+                leads = self.backend.leads_locked()
+                lead = _copy_of(leads, lead["id"])
+                changed_at = utc_now().isoformat()
+                self._sync_pipeline_from_status(lead, status, changed_at)
+                self.backend.save_locked(lead)
+                return dict(lead)
         return lead
 
+    def _stamp_call_disposition(self, lead, disposition):
+        text = str(disposition or "").strip()
+        if not text:
+            return
+        if text in DISPOSITION_TO_STATUS:
+            lead[LAST_CALL_DISPOSITION_FIELD] = text
+
     def _pipeline_step_for_status(self, status):
+        if status == "new":
+            return PIPELINE_NEW_STEP
         if status == "dialed":
-            return PIPELINE_DIALED_STEP
-        if status == "contact_engaged":
-            return PIPELINE_SEND_INFO_STEP
-        if status == "qualified":
-            for row in self._pipeline_steps:
-                if row["key"] not in LOCKED_PIPELINE_KEYS:
-                    return row["key"]
-            return PIPELINE_SEND_INFO_STEP
+            return PIPELINE_NO_ANSWER_STEP
+        if status in ("contact_engaged", "qualified"):
+            return PIPELINE_FOLLOW_UP_STEP
+        if status == "booked":
+            return PIPELINE_BOOKED_STEP
         return None
 
     def _sync_pipeline_from_status(self, lead, status, changed_at):
@@ -366,7 +388,7 @@ class ProspectStore:
             self.backend.save_locked(lead)
             return dict(lead)
 
-    def set_status(self, lead_id, status, scheduled_until=None, *, repair=False, agent_writer_id=None):
+    def set_status(self, lead_id, status, scheduled_until=None, *, repair=False, agent_writer_id=None, disposition=None):
         status = parse_prospect_status(status)
         if status not in STATUS_KEYS:
             raise ValueError("Unknown prospect status")
@@ -385,8 +407,12 @@ class ProspectStore:
                     "changed_at": changed_at,
                 })
             lead["status"] = status
+            if disposition:
+                self._stamp_call_disposition(lead, disposition)
             if status == AGENT_USE_STATUS:
                 lead["scheduled_until"] = None
+            if status == "dialed":
+                lead[CALLBACK_QUEUED_AT_FIELD] = changed_at
             if status in PIPELINE_FOLLOW_STATUSES:
                 self._sync_pipeline_from_status(lead, status, changed_at)
             if status == "booked" and not lead.get("booked_at"):
@@ -406,7 +432,9 @@ class ProspectStore:
                     (utc_now() + timedelta(hours=MANUAL_CALLBACK_HOURS)).isoformat() if status == "dialed" else None
                 )
             self.backend.save_locked(lead)
-            return dict(lead)
+            saved = dict(lead)
+            record_prospect_routing(saved, disposition=disposition, source="set_status")
+            return saved
 
     def reserve_for_agent(self, lead_id, agent_id, agent_name):
         with self.lock:

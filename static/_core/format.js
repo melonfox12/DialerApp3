@@ -115,16 +115,10 @@ export const HEATMAP_UNLOCK_DIALS = vocabulary.heatmapUnlockDials;
 export const HEATMAP_MIN_BUCKET_DIALS = vocabulary.heatmapMinBucketDials;
 
 const FALLBACK_PIPELINE_STEPS = [
-  { key: "dialed", label: "Dialed", wait_hours: 0 },
-  { key: "call_1", label: "Contacted (engaged)", wait_hours: 0 },
-  { key: "email_1", label: "Email 1", wait_hours: 36 },
-  { key: "linkedin_add", label: "LinkedIn add request", wait_hours: 36 },
-  { key: "call_2", label: "Call 2", wait_hours: 36 },
-  { key: "email_2", label: "Email 2", wait_hours: 36 },
-  { key: "linkedin_message", label: "LinkedIn message", wait_hours: 36 },
-  { key: "call_3", label: "Call 3", wait_hours: 36 },
-  { key: "email_3", label: "Email 3", wait_hours: 36 },
-  { key: "any_channel", label: "Any channel (every 60–90 days)", wait_hours: 75 * 24 },
+  { key: "new", label: "New", wait_hours: 0 },
+  { key: "no_answer", label: "No answer", wait_hours: 0 },
+  { key: "follow_up", label: "Follow up", wait_hours: 0 },
+  { key: "booked", label: "Booked", wait_hours: 0 },
 ];
 const VOCAB_PIPELINE_STEPS = Array.isArray(vocabulary.pipelineSteps) && vocabulary.pipelineSteps.length
   ? vocabulary.pipelineSteps
@@ -159,10 +153,21 @@ export function setPipelineRuntimeSteps(steps) {
 /** Initial boot: vocabulary only; GET /api/leads replaces with server steps when available. */
 export const PIPELINE_STEPS = VOCAB_PIPELINE_STEPS;
 export const PIPELINE_STEP_KEYS = VOCAB_PIPELINE_STEPS.map((item) => item.key);
-export const PIPELINE_FIRST_STEP = vocabulary.pipelineFirstStep || PIPELINE_STEP_KEYS[0] || "dialed";
-export const PIPELINE_DIALED_STEP = vocabulary.pipelineDialedStep || "dialed";
-export const PIPELINE_SEND_INFO_STEP = vocabulary.pipelineSendInfoStep || "call_1";
-export const PIPELINE_LOCKED_STEP_KEYS = [PIPELINE_DIALED_STEP, PIPELINE_SEND_INFO_STEP];
+export const PIPELINE_FIRST_STEP = vocabulary.pipelineFirstStep || PIPELINE_STEP_KEYS[0] || "new";
+export const PIPELINE_NEW_STEP = vocabulary.pipelineNewStep || "new";
+export const PIPELINE_NO_ANSWER_STEP = vocabulary.pipelineNoAnswerStep || "no_answer";
+export const PIPELINE_FOLLOW_UP_STEP = vocabulary.pipelineFollowUpStep || "follow_up";
+export const PIPELINE_BOOKED_STEP = vocabulary.pipelineBookedStep || "booked";
+export const PIPELINE_DIALED_STEP = vocabulary.pipelineDialedStep || PIPELINE_NO_ANSWER_STEP;
+export const PIPELINE_SEND_INFO_STEP = vocabulary.pipelineSendInfoStep || PIPELINE_FOLLOW_UP_STEP;
+export const CALLBACK_DIAL_POOL_STATUS = vocabulary.callbackDialPoolStatus || "callbacks";
+export const LAST_CALL_DISPOSITION_FIELD = vocabulary.lastCallDispositionField || "last_call_disposition";
+export const PIPELINE_LOCKED_STEP_KEYS = [
+  PIPELINE_NEW_STEP,
+  PIPELINE_NO_ANSWER_STEP,
+  PIPELINE_FOLLOW_UP_STEP,
+  PIPELINE_BOOKED_STEP,
+];
 
 const PIPELINE_STEP_KEY_RE = /^[a-z][a-z0-9_]{0,62}$/;
 const MAX_PIPELINE_STEP_KEY_LEN = 63;

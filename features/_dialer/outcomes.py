@@ -36,7 +36,7 @@ def _on_a_call(state, lead_id):
         )
 
 
-def end_call_with_status(state, lead_id, status, scheduled_until=None):
+def end_call_with_status(state, lead_id, status, scheduled_until=None, disposition=None):
     """A status button: set the prospect's status, tag the call with it, and hang up.
 
     The status is stored on the prospect, so every view (Total dials, CRM, caller pool) reads the same one.
@@ -50,12 +50,14 @@ def end_call_with_status(state, lead_id, status, scheduled_until=None):
         raise KeyError("Prospect not found")
     on_call = _on_a_call(state, lead_id)
     if status == "booked":
-        lead = _set_booked(state, lead_id)
+        lead = _set_booked(state, lead_id, disposition=disposition)
     elif status == "dialed":
         # A call on the line is already in the dial list, so it needs no separate skip entry.
-        lead = queue.schedule_callback(state, lead_id, scheduled_until, log_skip=not on_call)
+        lead = queue.schedule_callback(
+            state, lead_id, scheduled_until, log_skip=not on_call, disposition=disposition,
+        )
     else:
-        lead = state.crm.set_status(lead_id, status)
+        lead = state.crm.set_status(lead_id, status, disposition=disposition)
     if on_call and status != "booked":
         _tag_recent_call(state, lead_id, STATUS_CALL_OUTCOME[status])
         if previous.get("status") != status:
@@ -78,14 +80,14 @@ def end_call_with_status(state, lead_id, status, scheduled_until=None):
         timing._schedule_advance(state)
     return lead
 
-def _set_booked(state, lead_id, scheduled_until=None):
+def _set_booked(state, lead_id, scheduled_until=None, disposition=None):
     """Mark a prospect booked from the CRM and count the meeting once.
 
     choose_outcome counts its own bookings. A status change from the CRM must count too,
     or Performance never shows meetings that were booked outside a live call.
     """
     previous = next((item for item in state.crm.snapshot() if item["id"] == lead_id), None)
-    lead = state.crm.set_status(lead_id, "booked", scheduled_until)
+    lead = state.crm.set_status(lead_id, "booked", scheduled_until, disposition=disposition)
     _tag_recent_call(state, lead_id, "booked")
     if previous is not None and previous.get("status") == "booked":
         return lead
@@ -172,11 +174,11 @@ def update_status(state, lead_id, status=None, scheduled_until=None, disposition
         raise ValueError(f"Unknown prospect status: {raw!r}")
     # Outcome buttons and CRM edits while someone is on a line end the call; otherwise just set status.
     if status in STATUS_CALL_OUTCOME and _on_a_call(state, lead_id):
-        return end_call_with_status(state, lead_id, status, scheduled_until)
+        return end_call_with_status(state, lead_id, status, scheduled_until, disposition=disposition)
     if status == "booked":
-        lead = _set_booked(state, lead_id, scheduled_until)
+        lead = _set_booked(state, lead_id, scheduled_until, disposition=disposition)
     else:
-        lead = state.crm.set_status(lead_id, status, scheduled_until)
+        lead = state.crm.set_status(lead_id, status, scheduled_until, disposition=disposition)
     if crm_only:
         with state.lock:
             state.queue_anchor_id = lead_id

@@ -51,9 +51,9 @@ export function renderDialer() {
   setDialerText("lineCount", `${state.session_stats?.dials || 0} of ${queueSize} ${poolLabel.toLowerCase()} dialed`);
   const lede = dialerById("dialerIssueLede");
   if (lede) {
-    lede.textContent = poolMode === "contact_engaged"
-      ? "Contact (engaged) pool — three lines dial at once. The first answer stays on the line."
-      : "Three lines dial at once. The first answer stays on the line.";
+    lede.textContent = poolMode === "callbacks"
+      ? "Callback pool — no-answer prospects only. Oldest at the back of the line moves up when their 2h timer ends."
+      : "New prospect pool — three lines dial at once. The first answer stays on the line.";
   }
   dialerById("dialerMessage").hidden = !state.last_error;
   setDialerText("dialerMessage", state.last_error || "");

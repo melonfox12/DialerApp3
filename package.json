@@ -7,7 +7,10 @@
     "doc": "docs",
     "test": "tests"
   },
-  "scripts": {},
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:dispositions": "playwright test e2e/disposition-pipeline.spec.ts"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/melonfox12/DialerApp3.git"

@@ -11,6 +11,8 @@ from shared.vocabulary import (
     AGENT_RESERVED_ID_FIELD,
     AGENT_RESERVED_NAME_FIELD,
     AGENT_USE_STATUS,
+    CALLBACK_DIAL_POOL_STATUS,
+    CALLBACK_QUEUED_AT_FIELD,
     CALLBACK_TIMER_MIGRATION_FIELD,
     CALLBACK_TIMER_MIGRATION_SHIFT_HOURS,
     DEFAULT_BUSINESS_TYPE,
@@ -211,22 +213,8 @@ def apply_static_callback_status(lead, changed_at=None):
 
 
 def apply_total_dials_callback_status(lead, entry=None, now=None):
-    """After a Total dials row is saved, set Callback (2h) unless the prospect has an explicit disposition."""
-    moment = (now or utc_now()).replace(microsecond=0)
-    status = canonical_status(lead.get("status"))
-    if status in NEVER_DIAL_STATUSES or status in TOTAL_DIALS_PRESERVED_STATUSES:
-        return False
-    if entry is not None and is_connected_call_log_entry(entry):
-        return False
-    if status == "dialed":
-        due = callback_due(lead)
-        if due is not None and due > moment:
-            return False
-    if status not in ("new", "dialed"):
-        return False
-    lead["status"] = "dialed"
-    lead["scheduled_until"] = (moment + NO_PICKUP_CALLBACK).isoformat()
-    return True
+    """No automatic callback — only an explicit No answer disposition enters the callback list."""
+    return False
 
 
 def dial_cap_reached(lead):
@@ -265,8 +253,12 @@ def is_never_dial_status(status):
 
 
 def resolve_pool_status(value):
-    status = canonical_status(value or DEFAULT_DIAL_POOL_STATUS)
-    return status if status in DIAL_POOL_STATUSES else DEFAULT_DIAL_POOL_STATUS
+    raw = str(value or DEFAULT_DIAL_POOL_STATUS).strip().lower()
+    if raw in DIAL_POOL_STATUSES:
+        return raw
+    if canonical_status(value) == "contact_engaged":
+        return DEFAULT_DIAL_POOL_STATUS
+    return DEFAULT_DIAL_POOL_STATUS
 
 
 def unique_business_types(leads):
@@ -438,14 +430,10 @@ def matches_dial_pool(lead, pool_status, now=None):
     if status == AGENT_USE_STATUS:
         return False
     pool_status = resolve_pool_status(pool_status)
-    if pool_status == "contact_engaged":
-        return status == "contact_engaged"
+    if pool_status == CALLBACK_DIAL_POOL_STATUS:
+        return status == "dialed" and is_dialable_callback(lead, moment)
     if pool_status == "new":
-        if status == "new":
-            return True
-        if status == "dialed":
-            return is_dialable_callback(lead, moment)
-        return False
+        return status == "new"
     return status == pool_status
 
 
@@ -564,7 +552,14 @@ def pool_leads(
             (index, lead) for index, lead in indexed
             if lead["id"] == anchor_id or (lead.get("timezone") or "Unknown") == zone
         ]
-    if pool_status == "new":
+    if pool_status == CALLBACK_DIAL_POOL_STATUS:
+        indexed.sort(
+            key=lambda item: (
+                str(item[1].get(CALLBACK_QUEUED_AT_FIELD) or ""),
+                item[0],
+            ),
+        )
+    elif pool_status == "new":
         indexed.sort(key=lambda item: item[0])
     else:
         indexed.sort(key=lambda item: (bool(item[1].get("passed_at")), item[1].get("passed_at") or "", item[0]))

@@ -1,26 +1,29 @@
             <div id="pipelineTabPanel" class="dashboard-tab-panel pool-tab-panel pipeline-tab-panel" role="tabpanel" aria-labelledby="pipelineTabButton" hidden>
-              <section class="pipeline-board-panel" aria-label="Send info pipeline">
+              <section class="pipeline-board-panel" aria-label="Disposition pipeline">
                 <div class="pipeline-board-toolbar">
                   <div>
                     <h2 id="pipelineViewHeading">Pipeline</h2>
-                    <p class="pipeline-board-lede">Callbacks sit in Dialed, Send info in Contacted (engaged), then follow the sequence. Drag cards to move steps; timers restart on each move.</p>
+                    <p class="pipeline-board-lede">Disposition columns stay in sync with dialer outcomes. Drag cards to move prospects between New, No answer, Follow up, and Booked.</p>
                   </div>
                   <span id="pipelineBoardSummary" class="pool-table-summary" aria-live="polite">0 on board</span>
                 </div>
-                <details id="pipelineStepsEditor" class="pipeline-steps-editor">
-                  <summary>Edit steps after Contacted (engaged)</summary>
-                  <p class="pipeline-editor-hint">Dialed and Contacted (engaged) stay fixed. Add, remove, rename, or set wait hours (timer before the card is “ready” and can move forward). Key turns into a safe id for you (e.g. <span class="pipeline-key-example">Follow up #2</span> → <span class="pipeline-key-example">follow_up_2</span>) when you leave the field or save. Saving updates columns for everyone on this account.</p>
-                  <div id="pipelineStepsEditorList" class="pipeline-editor-list" aria-label="Custom pipeline steps"></div>
+                <div id="pipelineBoard" class="pipeline-board" role="list"></div>
+                <details id="pipelineArchivePanel" class="pipeline-archive-panel">
+                  <summary>Disqualified &amp; wrong number <span id="pipelineArchiveSummary" class="pipeline-archive-summary"></span></summary>
+                  <div id="pipelineArchiveBoard" class="pipeline-board pipeline-board-archive" role="list"></div>
+                </details>
+                <details id="pipelineStepsEditor" class="pipeline-steps-editor" hidden>
+                  <summary>Pipeline editor (disabled)</summary>
+                  <div id="pipelineStepsEditorList" class="pipeline-editor-list"></div>
                   <div class="pipeline-editor-actions">
-                    <button id="pipelineAddStepButton" class="button button-quiet" type="button">Add step</button>
-                    <label class="pipeline-migrate-label"><input id="pipelineMigrateLeadsInput" type="checkbox"> Move prospects off columns you remove (Callbacks → Dialed, Send info → Contacted (engaged))</label>
-                    <button id="pipelineSaveStepsButton" class="button button-primary" type="button">Save pipeline</button>
+                    <button id="pipelineAddStepButton" class="button button-quiet" type="button" hidden>Add step</button>
+                    <label class="pipeline-migrate-label"><input id="pipelineMigrateLeadsInput" type="checkbox" hidden></label>
+                    <button id="pipelineSaveStepsButton" class="button button-primary" type="button" hidden>Save pipeline</button>
                   </div>
                 </details>
-                <div id="pipelineBoard" class="pipeline-board" role="list"></div>
                 <div id="pipelineBoardEmpty" class="empty-state pipeline-board-empty" hidden>
-                  <h2>No Send info prospects yet</h2>
-                  <p>Callbacks appear in Dialed. Send info prospects appear in Contacted (engaged).</p>
+                  <h2>No prospects on the pipeline yet</h2>
+                  <p>New imports appear in New. No answer callbacks move to the No answer column after dialing.</p>
                 </div>
               </section>
             </div>

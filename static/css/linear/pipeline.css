@@ -17,6 +17,37 @@
   flex: 1 1 0;
 }
 
+.pipeline-archive-panel {
+  margin-top: 20px;
+  padding: 10px 12px;
+  border: 1px solid #2a2d33;
+  border-radius: 8px;
+  background: #101218;
+}
+
+.pipeline-archive-panel summary {
+  cursor: pointer;
+  font-weight: 550;
+  color: #9aa3b2;
+  list-style-position: outside;
+}
+
+.pipeline-archive-summary {
+  margin-left: 8px;
+  font-weight: 400;
+  color: #6f7785;
+  font-size: 12px;
+}
+
+.pipeline-board-archive {
+  margin-top: 12px;
+  min-height: 80px;
+}
+
+.pipeline-column-archive .pipeline-column-head h3 {
+  color: #9aa3b2;
+}
+
 .pipeline-steps-editor {
   margin: 0 0 16px;
   padding: 12px 14px;

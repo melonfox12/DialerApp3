@@ -17,6 +17,7 @@ HOOK_PORT = 8765
 MAX_BODY = 12 * 1024 * 1024
 PUBLIC_API_PATHS = {
     "/api/health",
+    "/api/e2e/audit-log",
     "/api/auth/config",
     "/api/debug",
     "/api/ai-voice/bootstrap",
