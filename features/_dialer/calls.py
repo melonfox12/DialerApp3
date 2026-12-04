@@ -235,6 +235,7 @@ def _dial_record(call, duration, answered_by=None):
     answered = answered_by or call.get("answered_by") or ""
     if not answered:
         answered = "unknown" if call.get("picked_up") else "no_answer"
+    dial_source = "ai_agent" if call.get("dial_source") == "ai_agent" else "human"
     return {
         "id": call.get("call_uuid") or call["token"],
         "started_at": call.get("created_at") or call.get("connected_at") or "",
@@ -245,6 +246,7 @@ def _dial_record(call, duration, answered_by=None):
         "transcript_lines": len(call.get("transcript_lines") or []),
         # Connected means the agent was on the line with the prospect, not voicemail or a dead line.
         "connected": bool(call.get("picked_up")) and str(answered) != "voicemail",
+        "dial_source": dial_source,
         "outcome": call.get("outcome"),
         "script_industry": call.get("script_industry") or "",
         "script_prospect_type": call.get("script_prospect_type") or "",
@@ -287,6 +289,7 @@ def _new_call(state, kind, lead, slot_index=None, *, dial_destination=None, dial
             dial_destination, dial_line = prospect_dial_target(lead)
         call["dialed_phone"] = str(dial_destination or "")
         call["dial_line"] = dial_line if dial_line in ("main", "alt") else "main"
+        call["dial_source"] = "ai_agent" if getattr(state, "ai_agent_mode", False) else "human"
     state.calls[token] = call
     _watch_token(state, token)
     if kind == "prospect":
@@ -298,6 +301,7 @@ def _new_call(state, kind, lead, slot_index=None, *, dial_destination=None, dial
         if lead and lead.get("id"):
             try:
                 script_fields = _active_script_fields(state)
+                dial_source = "ai_agent" if getattr(state, "ai_agent_mode", False) else "human"
                 state.crm.append_call_log(lead["id"], {
                     "id": token,
                     "started_at": call["created_at"],
@@ -308,6 +312,7 @@ def _new_call(state, kind, lead, slot_index=None, *, dial_destination=None, dial
                     "transcript_lines": 0,
                     "dialed_phone": call.get("dialed_phone") or "",
                     "dial_line": call.get("dial_line") or "main",
+                    "dial_source": dial_source,
                     **script_fields,
                 })
             except (KeyError, ValueError, OSError):

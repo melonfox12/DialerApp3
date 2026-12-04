@@ -165,6 +165,7 @@ def settings_state(
         "break_nudge_minutes": int(parsed["BREAK_NUDGE_MINUTES"]),
         "calling_start_hour": int(parsed["CALLING_START_HOUR"]),
         "calling_end_hour": int(parsed["CALLING_END_HOUR"]),
+        "activity_export_timezone": parsed["ACTIVITY_EXPORT_TIMEZONE"],
         "opening_script": parsed["OPENING_SCRIPT"],
         "ai_bridge_wss_url": parsed.get("AI_BRIDGE_WSS_URL", ""),
         "ai_bridge_app_url": parsed.get("AI_BRIDGE_APP_URL", ""),
@@ -252,6 +253,9 @@ def save_settings(env_path, account_values, account_user_id, data, save_remote=N
         "BREAK_NUDGE_MINUTES": data.get("break_nudge_minutes", SETTING_DEFAULTS["BREAK_NUDGE_MINUTES"]),
         "CALLING_START_HOUR": data.get("calling_start_hour", SETTING_DEFAULTS["CALLING_START_HOUR"]),
         "CALLING_END_HOUR": data.get("calling_end_hour", SETTING_DEFAULTS["CALLING_END_HOUR"]),
+        "ACTIVITY_EXPORT_TIMEZONE": str(
+            data.get("activity_export_timezone", existing.get("ACTIVITY_EXPORT_TIMEZONE", SETTING_DEFAULTS["ACTIVITY_EXPORT_TIMEZONE"]))
+        ).strip(),
         "OPENING_SCRIPT": data.get("opening_script", ""),
         "AI_LLM_MODEL": str(data.get("ai_llm_model", existing.get("AI_LLM_MODEL", "gpt-4o-mini"))).strip(),
         "AI_BRIDGE_EMBEDDED": "true" if data.get("ai_bridge_embedded") else "false",

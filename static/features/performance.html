@@ -47,6 +47,21 @@
                     <p id="performanceChartEmpty" class="performance-chart-empty" role="status" hidden>No activity in this range</p>
                   </section>
 
+                  <section class="performance-export-activity" id="performanceActivityExport" aria-label="Export activity CSV">
+                    <h3 class="performance-section-label">Protocol tracker export</h3>
+                    <div class="performance-export-row">
+                      <label>From <input data-activity-from type="date" class="performance-export-date"></label>
+                      <label>To <input data-activity-to type="date" class="performance-export-date"></label>
+                      <div class="performance-export-presets" role="group" aria-label="Range presets">
+                        <button type="button" class="button button-quiet" data-activity-preset="today">Today</button>
+                        <button type="button" class="button button-quiet" data-activity-preset="yesterday">Yesterday</button>
+                        <button type="button" class="button button-quiet" data-activity-preset="week">Last 7 days</button>
+                        <button type="button" class="button button-quiet" data-activity-preset="month">This month</button>
+                      </div>
+                      <button type="button" class="button button-primary" data-activity-export>Export activity CSV</button>
+                    </div>
+                  </section>
+
                   <section class="performance-funnel-row" aria-label="Period totals and conversion rates">
                     <article class="performance-funnel-card performance-funnel-card-dials">
                       <span class="performance-funnel-label">Dials</span>

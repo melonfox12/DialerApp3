@@ -1,4 +1,5 @@
 import { byId, setText } from "../../_core/format.js";
+import { exportTodayActivity } from "../../_core/activity-export.js";
 
 let startNewSession = () => {};
 
@@ -38,6 +39,7 @@ export function showSessionSummary(summary, previous) {
 
 export function bindSessionSummary() {
   byId("closeSessionSummary").addEventListener("click", () => byId("sessionSummaryDialog").close());
+  byId("exportSessionActivityButton")?.addEventListener("click", () => { void exportTodayActivity(); });
   byId("startNewSession").addEventListener("click", () => {
     byId("sessionSummaryDialog").close();
     startNewSession();

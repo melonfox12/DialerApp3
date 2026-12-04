@@ -2,6 +2,20 @@
               <div id="teamTabPanel" class="dashboard-tab-panel team-tab-panel" role="tabpanel" aria-labelledby="teamTabButton" hidden>
                 <div class="dialer-document team-document">
                   <div id="teamRosterView" class="team-roster-view">
+                  <section id="teamActivityExport" class="performance-export-activity team-activity-export" aria-label="Export team activity" hidden>
+                    <h3 class="performance-section-label">Protocol tracker export</h3>
+                    <div class="performance-export-row">
+                      <label>From <input data-activity-from type="date" class="performance-export-date"></label>
+                      <label>To <input data-activity-to type="date" class="performance-export-date"></label>
+                      <label>Scope
+                        <select data-activity-scope>
+                          <option value="me">Just me</option>
+                          <option value="team">Whole team</option>
+                        </select>
+                      </label>
+                      <button type="button" class="button button-primary" data-activity-export>Export activity CSV</button>
+                    </div>
+                  </section>
                   <header class="team-header">
                     <div>
                       <h2 id="teamTitle">Team</h2>

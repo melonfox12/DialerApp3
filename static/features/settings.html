@@ -51,6 +51,8 @@
             <label class="form-field"><span>Calling starts (local hour, 0–23)</span><input id="callingStartHourInput" type="number" min="0" max="23"></label>
             <label class="form-field"><span>Calling ends (local hour, 1–24)</span><input id="callingEndHourInput" type="number" min="1" max="24"></label>
           </div>
+          <label class="form-field"><span>Activity export time zone</span><input id="activityExportTimezoneInput" type="text" placeholder="America/New_York" autocomplete="off"></label>
+          <p class="form-footnote">Used for daily activity CSV dates (IANA name, e.g. America/Chicago).</p>
           <label class="form-field"><span>Break nudge interval (minutes)</span><input id="breakNudgeInput" type="number" min="1" max="720"></label>
           <label class="form-field"><span>Opener / talking points</span><textarea id="openingScriptInput" rows="3" maxlength="2000" placeholder="A short opener and reminders for this session"></textarea></label>
           <label class="sound-setting"><input id="soundsEnabledInput" type="checkbox"> Connect and booked sounds</label>

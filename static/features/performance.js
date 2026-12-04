@@ -5,6 +5,7 @@ import {
   formatRate,
 } from "../_core/format.js";
 import { bindPerformanceChart, buildPerformanceLineChart } from "./_performance/line-chart.js";
+import { bindActivityExportControls, presetActivityRange } from "../_core/activity-export.js";
 
 const REFRESH_MS = 30000;
 const RANGE_STORAGE_KEY = "prospect-desk-performance-range";
@@ -249,6 +250,18 @@ export function bindPerformance() {
   });
   byId("dailyConversationGoalButton").addEventListener("click", () => editGoal("conversations"));
   byId("dailyTalkGoalButton").addEventListener("click", () => editGoal("talk"));
+  const activityRoot = byId("performanceActivityExport");
+  if (activityRoot) {
+    const fromInput = activityRoot.querySelector("[data-activity-from]");
+    const toInput = activityRoot.querySelector("[data-activity-to]");
+    presetActivityRange("week", fromInput, toInput);
+    bindActivityExportControls(activityRoot);
+    for (const presetButton of activityRoot.querySelectorAll("[data-activity-preset]")) {
+      presetButton.addEventListener("click", () => {
+        presetActivityRange(presetButton.dataset.activityPreset, fromInput, toInput);
+      });
+    }
+  }
 }
 
 registerRenderer(renderMetrics, "end", "performance");

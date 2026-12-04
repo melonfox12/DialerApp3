@@ -7,6 +7,7 @@ import {
   setWorkspaceAfterClose,
   setWorkspaceCloseHandler,
 } from "./_team/member-workspace.js";
+import { bindActivityExportControls, presetActivityRange } from "../_core/activity-export.js";
 
 const TEAM_MEMBER_KEY = "prospect-desk-team-member";
 
@@ -394,6 +395,11 @@ async function loadMemberDetail(userId, showPanel, epoch = memberDetailEpoch) {
 }
 
 export function renderTeam() {
+  const exportSection = byId("teamActivityExport");
+  const rosterVisible = byId("teamMemberDetail")?.hidden !== false;
+  if (exportSection) {
+    exportSection.hidden = !(S.dashboardTab === "team" && teamReady() && rosterVisible);
+  }
   if (S.dashboardTab !== "team" || !teamReady()) {
     stopLivePolling();
     if (S.dashboardTab !== "team") {
@@ -407,6 +413,13 @@ export function renderTeam() {
 }
 
 export function bindTeam() {
+  const teamExportRoot = byId("teamActivityExport");
+  if (teamExportRoot) {
+    const fromInput = teamExportRoot.querySelector("[data-activity-from]");
+    const toInput = teamExportRoot.querySelector("[data-activity-to]");
+    presetActivityRange("week", fromInput, toInput);
+    bindActivityExportControls(teamExportRoot);
+  }
   setWorkspaceCloseHandler(dismissMemberWorkspace);
   setWorkspaceAfterClose(syncTeamPageHeading);
   byId("teamMemberDetailClose")?.addEventListener("click", (event) => {

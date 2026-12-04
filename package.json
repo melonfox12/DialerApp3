@@ -9,7 +9,8 @@
   },
   "scripts": {
     "test:e2e": "playwright test",
-    "test:e2e:dispositions": "playwright test e2e/disposition-pipeline.spec.ts"
+    "test:e2e:dispositions": "playwright test e2e/disposition-pipeline.spec.ts",
+    "test:e2e:activity": "playwright test e2e/activity-export.spec.ts"
   },
   "repository": {
     "type": "git",

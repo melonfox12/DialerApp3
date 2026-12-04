@@ -59,6 +59,7 @@ export function applySavedSettings(settings) {
   byId("autoAdvanceDelayInput").value = settings.auto_advance_delay;
   byId("callingStartHourInput").value = settings.calling_start_hour;
   byId("callingEndHourInput").value = settings.calling_end_hour;
+  byId("activityExportTimezoneInput").value = settings.activity_export_timezone || "America/New_York";
   byId("breakNudgeInput").value = settings.break_nudge_minutes;
   byId("openingScriptInput").value = settings.opening_script || "";
   byId("aiBridgeWssInput").value = settings.ai_bridge_wss_url || "";
@@ -138,6 +139,7 @@ function settingsPayload() {
     auto_advance_delay: byId("autoAdvanceDelayInput").value,
     calling_start_hour: byId("callingStartHourInput").value,
     calling_end_hour: byId("callingEndHourInput").value,
+    activity_export_timezone: byId("activityExportTimezoneInput").value,
     break_nudge_minutes: byId("breakNudgeInput").value,
     opening_script: byId("openingScriptInput").value,
     ai_llm_model: byId("aiLlmModelInput").value,

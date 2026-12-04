@@ -336,6 +336,7 @@ SETTING_DEFAULTS = {
     # 0 turns the weekly increase off. The anchor is the local date the goal was last set.
     "DAILY_GOAL_WEEKLY_STEP_MINUTES": "0",
     "DAILY_GOAL_ANCHOR": "",
+    "ACTIVITY_EXPORT_TIMEZONE": "America/New_York",
 }
 SETTING_KEYS = tuple(SETTING_DEFAULTS)
 

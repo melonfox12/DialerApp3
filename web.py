@@ -13,6 +13,7 @@ from _web.respond import HandlerMixin
 from features import (
     ai_voice_routes,
     call_scripts,
+    daily_activity,
     dialer,
     metrics,
     org,
@@ -120,6 +121,7 @@ FEATURE_ROUTES = (
     + usage_events.ROUTES
     + script_analytics.ROUTES
     + ai_voice_routes.ROUTES
+    + daily_activity.ROUTES
 )
 
 

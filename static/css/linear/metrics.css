@@ -7,10 +7,51 @@
 .pool-tab-panel { padding: 28px 32px 20px; }
 .performance-tab-panel > .section-heading,
 .performance-tab-panel > .metrics-stats,
-.performance-tab-panel > .performance-chart-grid {
+.performance-tab-panel > .performance-chart-grid,
+.performance-tab-panel > .performance-export-activity {
   width: min(760px, 100%);
   max-width: 760px;
   flex: none;
+}
+.performance-export-activity { margin: 24px 0 0; }
+.performance-export-activity .performance-section-label {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 590;
+  color: #f7f8f8;
+}
+.performance-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.performance-export-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #8a8f98;
+}
+.performance-export-date {
+  min-width: 140px;
+  padding: 6px 8px;
+  border: 1px solid #2c2e33;
+  border-radius: 6px;
+  background: #141516;
+  color: #f7f8f8;
+  font-size: 13px;
+}
+.performance-export-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.team-activity-export { margin: 0 0 20px; padding: 0 32px; max-width: none; width: 100%; }
+.team-activity-export .performance-export-row select {
+  min-width: 140px;
+  padding: 6px 8px;
+  border: 1px solid #2c2e33;
+  border-radius: 6px;
+  background: #141516;
+  color: #f7f8f8;
+  font-size: 13px;
 }
 .performance-tab-panel .section-heading h2,
 .pool-table-toolbar h2 {
