@@ -10,7 +10,6 @@ from shared.dial_policy import (
     CALLBACK_HOLD,
     CANCELLED,
     DEAD_LINE,
-    MANUAL_CALLBACK,
     NO_PICKUP_CALLBACK,
     RACE_LOST,
     RECENT_DIAL_WINDOW,

@@ -474,12 +474,12 @@ def remember_open_skips(state):
             continue
         if _has_dial_record(lead.get("call_log") or [], due):
             continue
-        remember_skip(state, lead["id"], due - calls.MANUAL_CALLBACK)
+        remember_skip(state, lead["id"], due - calls.NO_PICKUP_CALLBACK)
 
 def schedule_callback(state, lead_id, scheduled_until=None, log_skip=True, disposition=None):
     """Set a no-answer callback (2 hours by default). log_skip adds the dial-list entry for it."""
     now = utc_now().replace(microsecond=0)
-    due = scheduled_until or (now + calls.MANUAL_CALLBACK).isoformat()
+    due = scheduled_until or (now + calls.NO_PICKUP_CALLBACK).isoformat()
     lead = state.crm.set_status(
         lead_id, "dialed", due, disposition=disposition or "no_answer",
     )

@@ -9,7 +9,7 @@ from features.metrics import MetricsStore
 from features.prospects import ProspectStore
 from shared.dial_policy import apply_total_dials_callback_status
 from shared.infra import utc_now
-from shared.vocabulary import MANUAL_CALLBACK_HOURS, NO_PICKUP_CALLBACK_HOURS
+from shared.vocabulary import NO_ANSWER_COOLDOWN_HOURS, NO_PICKUP_CALLBACK_HOURS
 
 
 def _lead(lead_id, phone="+12025550101", name="Ada"):
@@ -79,7 +79,7 @@ class CallbackTimerTests(unittest.TestCase):
             crm = ProspectStore(Path(directory) / "crm")
             crm.leads = [_lead("a")]
             crm.save()
-            manual = crm.set_status("a", "dialed", (utc_now() + timedelta(hours=MANUAL_CALLBACK_HOURS)).isoformat())
+            manual = crm.set_status("a", "dialed", (utc_now() + timedelta(hours=NO_ANSWER_COOLDOWN_HOURS)).isoformat())
             crm.append_call_log("a", {
                 "id": "dial-2",
                 "started_at": utc_now().isoformat(),
@@ -148,7 +148,7 @@ class CallbackTimerTests(unittest.TestCase):
             from features._dialer import calls
             remaining = calls._callback_due(lead) - utc_now()
             self.assertGreater(remaining, timedelta(minutes=30))
-            self.assertLessEqual(remaining, timedelta(hours=2))
+            self.assertLessEqual(remaining, timedelta(hours=NO_PICKUP_CALLBACK_HOURS))
             self.assertTrue(lead.get("callback_timer_48h_to_2h"))
 
     def test_apply_total_dials_callback_status_unit(self):

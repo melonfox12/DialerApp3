@@ -38,7 +38,7 @@ export async function changePipelineStatus(lead, pipeline_status, select) {
     render();
     showToast(`${prospectDisplayName(lead)}: pipeline updated`);
   } catch (error) {
-    select.value = lead.pipeline_status || lead.pipeline_step || "lead";
+    select.value = lead.pipeline_status || "lead";
     select.disabled = false;
     byId("saveState").textContent = "Save failed";
     showToast(error.message, true);

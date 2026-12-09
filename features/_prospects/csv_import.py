@@ -14,7 +14,7 @@ from shared.pipeline_lifecycle import (
     parse_pipeline_status_import,
 )
 from shared.vocabulary import (
-    MANUAL_CALLBACK_HOURS,
+    NO_ANSWER_COOLDOWN_HOURS,
     TIMEZONE_ALIASES,
     UTC_OFFSET_ZONES,
     parse_prospect_status,
@@ -344,6 +344,9 @@ def parse_csv(data, known_phones=()):
             lead["pipeline_status"] = DEFAULT_PIPELINE_STATUS
             pipeline_defaulted += 1
         lead["pipeline_step"] = lead["pipeline_status"]
+        from shared.next_action import apply_next_action_defaults
+
+        apply_next_action_defaults(lead, lead["pipeline_status"], {})
         pipeline_status_counts[lead["pipeline_status"]] = pipeline_status_counts.get(lead["pipeline_status"], 0) + 1
         leads.append(lead)
     return leads, {
@@ -382,7 +385,7 @@ def build_manual_lead(payload, known_phones=()):
     if not lead.get("contact_name"):
         lead["contact_name"] = _text(payload.get("contact_name") or lead["company"], limit=200)
     if status == "dialed":
-        lead["scheduled_until"] = (utc_now() + timedelta(hours=MANUAL_CALLBACK_HOURS)).isoformat()
+        lead["scheduled_until"] = (utc_now() + timedelta(hours=NO_ANSWER_COOLDOWN_HOURS)).isoformat()
     if status == "booked":
         lead["booked_at"] = utc_now().isoformat()
     if "transcript" in payload:

@@ -28,10 +28,10 @@ test.describe('Daily activity export', () => {
     expect(rows).toHaveLength(1);
   });
 
-  test('follow_up disposition does not add followups_added', async ({ request }) => {
+  test('no_answer disposition does not add followups_added', async ({ request }) => {
     const day = easternTodayIso();
-    const { id } = await createLead(request, 'E2E Activity Follow Up');
-    await postDisposition(request, id, 'follow_up');
+    const { id } = await createLead(request, 'E2E Activity No Answer');
+    await postDisposition(request, id, 'no_answer');
 
     const response = await request.get(
       `/api/activity/daily?from=${day}&to=${day}&scope=me`,

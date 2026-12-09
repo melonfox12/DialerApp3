@@ -44,6 +44,13 @@ import {
 import { showToast } from "../../_core/notify.js";
 import { setDashboardTab } from "../../_core/navigation.js";
 import { render } from "../../core.js";
+import {
+  columnOverdueCount,
+  daysInStatusBadge,
+  dueToneClass,
+  formatDueLabel,
+  sortPipelineCards,
+} from "./card-next-action.js";
 
 let draggedLeadId = null;
 let lastPipelineBoardSignature = null;
@@ -288,8 +295,9 @@ function callbackEnteredAt(lead) {
 }
 
 export function effectivePipelineStep(lead) {
-  if (!lead || lead.status === "closed") return null;
-  const stored = String(lead.pipeline_status || lead.pipeline_step || "").trim();
+  if (!lead || lead.archived_at) return null;
+  if (lead.status === "closed" && lead.archived_at) return null;
+  const stored = String(lead.pipeline_status || "").trim();
   if (LEGACY_PIPELINE_STEP_MAP[stored]) return LEGACY_PIPELINE_STEP_MAP[stored];
   if (getPipelineStepKeys().includes(stored)) return stored;
   return PIPELINE_NEW_STEP;
@@ -314,7 +322,7 @@ export function pipelineStepEnteredAt(lead, step) {
 }
 
 function pipelineLeads() {
-  return state.leads.filter((lead) => effectivePipelineStep(lead) !== null);
+  return state.leads.filter((lead) => !lead.archived_at && effectivePipelineStep(lead) !== null);
 }
 
 function pipelineClosedLeads() {
@@ -359,14 +367,8 @@ function pipelineBoardBusy() {
   return false;
 }
 
-function sortLeadsInStep(leads, step) {
-  return [...leads].sort((left, right) => {
-    const leftAt = Date.parse(pipelineStepEnteredAt(left, step) || "") || 0;
-    const rightAt = Date.parse(pipelineStepEnteredAt(right, step) || "") || 0;
-    // Newest entry into this step at top; missing timestamps sink to the bottom.
-    if (leftAt !== rightAt) return rightAt - leftAt;
-    return String(left.name || left.phone).localeCompare(String(right.name || right.phone));
-  });
+function sortLeadsInStep(leads) {
+  return sortPipelineCards(leads);
 }
 
 function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen) {
@@ -429,6 +431,31 @@ function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen)
   meta.className = "pipeline-card-meta";
   meta.textContent = [lead.company, formatPhoneNumber(lead.phone)].filter(Boolean).join(" · ");
   body.append(meta);
+
+  const action = document.createElement("span");
+  action.className = "pipeline-card-next-action";
+  action.textContent = lead.next_action || "";
+  body.append(action);
+
+  const due = document.createElement("span");
+  due.className = `pipeline-card-due ${dueToneClass(lead)}`;
+  due.textContent = formatDueLabel(lead);
+  body.append(due);
+
+  const badge = document.createElement("span");
+  badge.className = "pipeline-card-days-in-status";
+  badge.textContent = daysInStatusBadge(lead);
+  body.append(badge);
+
+  if (step === "site_walk_booked" && lead.site_walk_at) {
+    const walk = document.createElement("span");
+    walk.className = "pipeline-card-walk-at";
+    const when = new Date(lead.site_walk_at);
+    walk.textContent = Number.isNaN(when.getTime())
+      ? ""
+      : `Walk ${when.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
+    body.append(walk);
+  }
 
   const timer = document.createElement("span");
   timer.className = "pipeline-card-timer";
@@ -610,11 +637,6 @@ function bindColumnDrop(column, stepKey) {
     if (!draggedLeadId) return;
     const lead = state.leads.find((item) => item.id === draggedLeadId);
     const fromStep = lead ? effectivePipelineStep(lead) : null;
-    if (lead && fromStep && forwardMoveBlocked(lead, fromStep, stepKey)) {
-      event.dataTransfer.dropEffect = "none";
-      column.classList.remove("is-drop-target");
-      return;
-    }
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     column.classList.add("is-drop-target");
@@ -640,10 +662,6 @@ function bindColumnDrop(column, stepKey) {
       return;
     }
     const fromStep = effectivePipelineStep(lead);
-    if (forwardMoveBlocked(lead, fromStep, stepKey)) {
-      showToast("Finish the step timer before moving forward.", true);
-      return;
-    }
     column.classList.add("is-saving");
     try {
       const result = await postJson(`/api/leads/${encodeURIComponent(leadId)}/pipeline`, { step: stepKey });
@@ -674,11 +692,9 @@ function renderPipelineColumn(board, stepKey, stepLabel, leads, step, panelState
   title.textContent = stepLabel;
   const count = document.createElement("span");
   count.className = "pipeline-column-count";
-  const inStep = sortLeadsInStep(
-    leads.filter((lead) => effectivePipelineStep(lead) === stepKey),
-    stepKey,
-  );
-  count.textContent = String(inStep.length);
+  const inStep = sortLeadsInStep(leads.filter((lead) => effectivePipelineStep(lead) === stepKey));
+  const overdue = columnOverdueCount(inStep);
+  count.textContent = overdue ? `${inStep.length} · ${overdue} overdue` : String(inStep.length);
   const wait = document.createElement("span");
   wait.className = "pipeline-column-wait";
   wait.textContent = columnHint(step || { key: stepKey });

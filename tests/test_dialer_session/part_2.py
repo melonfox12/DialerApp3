@@ -6,7 +6,7 @@ from features._dialer import projection
 from features._dialer.rules import new_session
 from features.dialer import Dialer
 from shared.infra import utc_now
-from shared.vocabulary import MANUAL_CALLBACK_HOURS
+from shared.vocabulary import NO_ANSWER_COOLDOWN_HOURS
 
 class Part2:
     def test_callback_is_persisted_and_do_not_call_leaves_the_auto_dial_pool(self):
@@ -175,8 +175,8 @@ class Part2:
             due = datetime.fromisoformat(kept["scheduled_until"])
             remaining = due - utc_now()
             self.assertEqual(kept["status"], "dialed")
-            self.assertGreater(remaining, timedelta(hours=MANUAL_CALLBACK_HOURS) - timedelta(seconds=2))
-            self.assertLessEqual(remaining, timedelta(hours=MANUAL_CALLBACK_HOURS))
+            self.assertGreater(remaining, timedelta(hours=NO_ANSWER_COOLDOWN_HOURS) - timedelta(seconds=2))
+            self.assertLessEqual(remaining, timedelta(hours=NO_ANSWER_COOLDOWN_HOURS))
             # The call on the line is already in the dial list, so there is no extra skip entry.
             self.assertEqual([item["id"] for item in kept["call_log"]], [call["token"]])
             view = dialer.public_state()
@@ -250,8 +250,8 @@ class Part2:
             self.assertLessEqual(abs(utc_now() - skipped_at), timedelta(seconds=2))
             due = datetime.fromisoformat(kept["scheduled_until"])
             remaining = due - utc_now()
-            self.assertGreater(remaining, timedelta(hours=MANUAL_CALLBACK_HOURS) - timedelta(seconds=2))
-            self.assertLessEqual(remaining, timedelta(hours=MANUAL_CALLBACK_HOURS))
+            self.assertGreater(remaining, timedelta(hours=NO_ANSWER_COOLDOWN_HOURS) - timedelta(seconds=2))
+            self.assertLessEqual(remaining, timedelta(hours=NO_ANSWER_COOLDOWN_HOURS))
             self.assertEqual(len(crm.snapshot()), 3)
 
             dialer.pass_next("prospect-1")
@@ -289,7 +289,7 @@ class Part2:
     def test_open_callback_without_a_call_is_listed_as_a_skip(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm.json")
-            due = utc_now().replace(microsecond=0) + timedelta(hours=MANUAL_CALLBACK_HOURS)
+            due = utc_now().replace(microsecond=0) + timedelta(hours=NO_ANSWER_COOLDOWN_HOURS)
             crm.leads = [{
                 "id": "prospect-0",
                 "name": "Ada Lovelace",
@@ -307,5 +307,5 @@ class Part2:
             self.assertEqual(kept["call_log"][0]["answered_by"], "skipped")
             self.assertEqual(
                 kept["call_log"][0]["started_at"],
-                (due - timedelta(hours=MANUAL_CALLBACK_HOURS)).isoformat(),
+                (due - timedelta(hours=NO_ANSWER_COOLDOWN_HOURS)).isoformat(),
             )

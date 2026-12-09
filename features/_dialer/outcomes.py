@@ -79,7 +79,12 @@ def end_call_with_status(state, lead_id, status, scheduled_until=None, dispositi
         with state.lock:
             taggable = dict(state.taggable_call) if state.taggable_call else None
         lead, pipeline_toast = state.crm.apply_pipeline_for_disposition(
-            lead_id, disposition, call=taggable,
+            lead_id,
+            disposition,
+            call=taggable,
+            scheduled_until=scheduled_until,
+            site_walk_at=scheduled_until,
+            explicit_callback=bool(scheduled_until and disposition == "callback"),
         )
     if should_fill:
         slots.fill_slots(state)
@@ -194,7 +199,12 @@ def update_status(state, lead_id, status=None, scheduled_until=None, disposition
         with state.lock:
             taggable = dict(state.taggable_call) if state.taggable_call else None
         lead, pipeline_toast = state.crm.apply_pipeline_for_disposition(
-            lead_id, disposition, call=taggable,
+            lead_id,
+            disposition,
+            call=taggable,
+            scheduled_until=scheduled_until,
+            site_walk_at=scheduled_until,
+            explicit_callback=bool(scheduled_until and str(disposition or "").strip() in ("callback", "follow_up")),
         )
     if crm_only:
         with state.lock:

@@ -69,6 +69,17 @@ PROSPECT_DB_COLUMNS = (
     "pipeline_step_entered_at",
     "pipeline_status",
     "pipeline_status_updated_at",
+    "next_action",
+    "next_action_date",
+    "next_action_time",
+    "next_action_set_manually",
+    "site_walk_at",
+    "site_walk_completed_at",
+    "quote_sent_at",
+    "lost_reason",
+    "job_start_date",
+    "clean_last_day",
+    "payment_terms_days",
     "pipeline_history",
     "status_history",
     "booked_at",
@@ -311,7 +322,9 @@ def row_from_db(record: dict) -> dict:
             lead[key] = []
     from shared.pipeline_lifecycle import DEFAULT_PIPELINE_STATUS, map_legacy_pipeline_value
 
-    raw_ps = str(lead.get("pipeline_status") or lead.get("pipeline_step") or "").strip()
+    raw_ps = str(lead.get("pipeline_status") or "").strip()
+    if not raw_ps:
+        raw_ps = str(lead.get("pipeline_step") or "").strip()
     lead["pipeline_status"] = map_legacy_pipeline_value(raw_ps) if raw_ps else DEFAULT_PIPELINE_STATUS
     lead["pipeline_step"] = lead["pipeline_status"]
     from shared.pipeline_lifecycle import SITE_WALK_BOOKED_DISPOSITION

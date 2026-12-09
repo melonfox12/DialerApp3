@@ -106,9 +106,9 @@ NOT_CONNECTED_CALL_ANSWERS = (
     "dead_line",
 )
 # Connect, pool, and cap rules: shared.dial_policy (imports these constants).
-# Callback status (manual disposition, CRM button, or no-pickup drop) comes due after this long.
-MANUAL_CALLBACK_HOURS = 2
-NO_PICKUP_CALLBACK_HOURS = 2
+# No-answer / machine / busy redial cooldown and lead card due (hours).
+NO_ANSWER_COOLDOWN_HOURS = 4
+NO_PICKUP_CALLBACK_HOURS = NO_ANSWER_COOLDOWN_HOURS
 LEGACY_NO_PICKUP_CALLBACK_HOURS = 48
 CALLBACK_TIMER_MIGRATION_SHIFT_HOURS = LEGACY_NO_PICKUP_CALLBACK_HOURS - NO_PICKUP_CALLBACK_HOURS
 # Legacy name kept for imports; automatic no-pickup callbacks use NO_PICKUP_CALLBACK_HOURS.
@@ -124,12 +124,13 @@ NOV5_2026_STATIC_CALLBACK_SETTING = "NOV5_2026_STATIC_CALLBACK_DONE"
 DISPOSITION_TO_STATUS = {
     SITE_WALK_BOOKED_DISPOSITION: "booked",
     "booked": "booked",
-    "follow_up": "contact_engaged",
+    "callback": "dialed",
+    "follow_up": "dialed",
     "no_answer": "dialed",
     "disqualified": "closed",
     "wrong_number": "closed",
+    "quote_sent": "contact_engaged",
     # Legacy disposition keys (recorded calls, imports).
-    "callback": "dialed",
     "send_info": "contact_engaged",
     "not_interested": "closed",
     "do_not_call": "closed",
@@ -146,7 +147,7 @@ OUTCOME_METRIC = {
 }
 # In-call CRM buttons (subset of STATUS_KEYS).
 STATUS_CALL_OUTCOME = {
-    "dialed": "call_back",
+    "dialed": "callback",
     "contact_engaged": "send_info",
     "qualified": "send_info",
     "booked": "booked",
@@ -176,7 +177,7 @@ CALL_OUTCOMES = (
     {"key": "not_interested", "label": "Disqualified"},
     {"key": "gatekeeper", "label": "Gatekeeper"},
     {"key": "send_info", "label": "Send info"},
-    {"key": "call_back", "label": "Call back"},
+    {"key": "callback", "label": "Callback"},
     {"key": "booked", "label": "Booked"},
 )
 CALL_OUTCOME_KEYS = tuple(item["key"] for item in CALL_OUTCOMES)
@@ -197,8 +198,8 @@ CALL_STATES = ("creating", "calling agent", "ringing", "live", "cancelled", "end
 # CRM pipeline kanban — ten lifecycle columns (keys == pipeline_status).
 PIPELINE_NEW_STEP = "lead"
 PIPELINE_NO_ANSWER_STEP = "lead"
-PIPELINE_FOLLOW_UP_STEP = "conversation"
-PIPELINE_BOOKED_STEP = "site_walk"
+PIPELINE_FOLLOW_UP_STEP = "lead"
+PIPELINE_BOOKED_STEP = "site_walk_booked"
 PIPELINE_DIALED_STEP = PIPELINE_NEW_STEP
 PIPELINE_SEND_INFO_STEP = PIPELINE_FOLLOW_UP_STEP
 PIPELINE_CRM_STATUS_KEYS = ()
@@ -220,10 +221,10 @@ def pipeline_step_to_status(step_key):
     k = map_legacy_pipeline_value(k)
     if k == "lead":
         return "new"
-    if k in ("conversation", "site_walk", "estimate_quote", "contract_deposit", "schedule_mobilize"):
+    if k in ("site_walk_booked", "estimating", "quote_sent", "contract_deposit", "schedule_mobilize"):
         return "contact_engaged"
     if k in ("clean", "inspect", "invoice_paid", "follow_up"):
-        return "booked"
+        return "contact_engaged"
     return "new"
 
 TIMEZONE_NAMES = {

@@ -35,10 +35,10 @@ from shared.pipeline_config import (
 from shared.pipeline_lifecycle import (
     DEFAULT_PIPELINE_STATUS,
     PIPELINE_STATUS_KEYS,
-    can_set_pipeline_status,
     normalize_disposition_key,
 )
 from features import pipeline_rules
+from features import pipeline_actions
 from features._prospects import activity_emit
 from shared.dial_policy import agent_reservation_blocks_other_apps, clear_agent_reservation_fields
 from shared.vocabulary import (
@@ -46,7 +46,7 @@ from shared.vocabulary import (
     AGENT_RESERVED_NAME_FIELD,
     AGENT_USE_STATUS,
     CALL_OUTCOME_KEYS,
-    MANUAL_CALLBACK_HOURS,
+    NO_ANSWER_COOLDOWN_HOURS,
     NEVER_DIAL_STATUSES,
     NOV5_2026_STATIC_CALLBACK_DATE,
     CALLBACK_QUEUED_AT_FIELD,
@@ -353,7 +353,7 @@ class ProspectStore:
             self.backend.save_locked(lead)
             return dict(lead)
 
-    def set_pipeline_status(self, lead_id, pipeline_status):
+    def set_pipeline_status(self, lead_id, pipeline_status, user_input=None):
         status = str(pipeline_status or "").strip()
         if status not in PIPELINE_STATUS_KEYS:
             raise ValueError("Unknown pipeline status.")
@@ -361,43 +361,74 @@ class ProspectStore:
             leads = self.backend.leads_locked()
             self.backend.expire_locked(leads)
             lead = _copy_of(leads, lead_id)
-            if lead.get("status") == "closed":
-                raise ValueError("Closed prospects are not on the pipeline board.")
-            current = str(lead.get("pipeline_status") or DEFAULT_PIPELINE_STATUS).strip()
-            if not can_set_pipeline_status(current, status):
-                raise ValueError("Pipeline status cannot move backward.")
-            changed_at = utc_now().isoformat()
-            if current != status:
-                lead.setdefault("pipeline_history", []).append({
-                    "step": status,
-                    "entered_at": changed_at,
-                })
-            lead["pipeline_status"] = status
-            lead["pipeline_status_updated_at"] = changed_at
-            lead["pipeline_step"] = status
-            lead["pipeline_step_entered_at"] = changed_at
+            if lead.get("archived_at"):
+                raise ValueError("Archived prospects are not on the pipeline board.")
+            pipeline_actions.apply_manual_pipeline_status(lead, status, user_input or {})
             self.backend.save_locked(lead)
             return dict(lead)
 
-    def set_pipeline_step(self, lead_id, step):
-        return self.set_pipeline_status(lead_id, step)
+    def set_pipeline_step(self, lead_id, step, user_input=None):
+        return self.set_pipeline_status(lead_id, step, user_input=user_input)
 
-    def apply_pipeline_for_disposition(self, lead_id, disposition, *, call=None, call_log_entry=None):
+    def apply_pipeline_for_disposition(
+        self,
+        lead_id,
+        disposition,
+        *,
+        call=None,
+        call_log_entry=None,
+        scheduled_until=None,
+        site_walk_at=None,
+        explicit_callback=False,
+    ):
         with self.lock:
             leads = self.backend.leads_locked()
             lead = _copy_of(leads, lead_id)
             before = lead.get("pipeline_status")
-            pipeline_rules.apply_pipeline_rules_for_call(
-                lead, call, disposition, call_log_entry=call_log_entry,
+            _, toast = pipeline_rules.apply_pipeline_rules_for_call(
+                lead,
+                call,
+                disposition,
+                call_log_entry=call_log_entry,
+                scheduled_until=scheduled_until,
+                site_walk_at=site_walk_at,
+                explicit_callback=explicit_callback,
             )
-            toast = None
-            if lead.get("pipeline_status") != before:
-                lead["pipeline_step"] = lead["pipeline_status"]
-                lead["pipeline_step_entered_at"] = lead.get("pipeline_status_updated_at")
+            changed = (
+                lead.get("pipeline_status") != before
+                or lead.get("next_action_date")
+                or lead.get("archived_at")
+            )
+            if changed:
                 self.backend.save_locked(lead)
-                toast = pipeline_rules.pipeline_status_display(lead["pipeline_status"])
-                toast = f"Moved to {toast}"
             return dict(lead), toast
+
+    def run_pipeline_action(self, lead_id, action, payload=None):
+        payload = payload or {}
+        with self.lock:
+            leads = self.backend.leads_locked()
+            lead = _copy_of(leads, lead_id)
+            act = str(action or "").strip()
+            store = self.activity_events
+            if act == "walk_done":
+                pipeline_actions.walk_done(lead, store)
+            elif act == "reschedule_walk":
+                pipeline_actions.reschedule_walk(lead, str(payload.get("site_walk_at") or ""), store)
+            elif act == "quote_followed_up":
+                pipeline_actions.quote_followed_up(lead)
+            elif act == "quote_accepted":
+                pipeline_actions.quote_accepted(lead)
+            elif act == "quote_lost":
+                pipeline_actions.quote_lost(lead, str(payload.get("lost_reason") or ""))
+            elif act == "quote_sent":
+                lead["quote_sent_at"] = utc_now().isoformat()
+                pipeline_actions.apply_manual_pipeline_status(lead, "quote_sent", {"quote_sent_at": lead["quote_sent_at"]})
+            elif act == "unarchive":
+                pipeline_actions.unarchive_lead(lead)
+            else:
+                raise ValueError("Unknown pipeline action.")
+            self.backend.save_locked(lead)
+            return dict(lead)
 
     def add_csv(self, data):
         return self.backend.add_csv(data)
@@ -465,7 +496,9 @@ class ProspectStore:
                 lead["scheduled_until"] = due.isoformat()
             else:
                 lead["scheduled_until"] = (
-                    (utc_now() + timedelta(hours=MANUAL_CALLBACK_HOURS)).isoformat() if status == "dialed" else None
+                    (utc_now() + timedelta(hours=NO_ANSWER_COOLDOWN_HOURS)).isoformat()
+                    if status == "dialed"
+                    else None
                 )
             self.backend.save_locked(lead)
             saved = dict(lead)
@@ -500,7 +533,9 @@ class ProspectStore:
         try:
             snapshot = store.snapshot()
             disp = normalize_disposition_key(disposition) if disposition else ""
-            if disp == "callback" and explicit_callback and scheduled_until:
+            from shared.pipeline_lifecycle import CALLBACK_DISPOSITION
+
+            if disp in (CALLBACK_DISPOSITION, "callback") and explicit_callback and scheduled_until:
                 activity_emit.emit_callback_scheduled(
                     store,
                     lead_id,
@@ -738,7 +773,35 @@ def post_fields(request, data):
 def post_pipeline_step(request, data):
     lead_id = urllib.parse.unquote(request._trace_path.removeprefix("/api/leads/").removesuffix("/pipeline"))
     step = data.get("step", PIPELINE_FIRST_STEP)
-    lead = request.account.crm.set_pipeline_step(lead_id, step)
+    user_input = {
+        key: data[key]
+        for key in ("job_start_date", "clean_last_day", "payment_terms_days", "site_walk_at")
+        if key in data
+    }
+    from features.pipeline_actions import apply_manual_pipeline_status
+    from shared.pipeline_lifecycle import PIPELINE_STATUS_KEYS
+
+    status = str(step or "").strip()
+    if status not in PIPELINE_STATUS_KEYS:
+        raise ValueError("Unknown pipeline status.")
+    crm = request.account.crm
+    with crm.lock:
+        leads = crm.backend.leads_locked()
+        lead = _copy_of(leads, lead_id)
+        prev = lead.get("pipeline_status")
+        apply_manual_pipeline_status(lead, status, user_input)
+        if prev == "site_walk_booked" and status == "estimating":
+            pipeline_actions.walk_done(lead, crm.activity_events)
+        crm.backend.save_locked(lead)
+        lead = dict(lead)
+    request.send_json(200, {"lead": lead, "state": request.ctx.state()})
+
+
+def post_pipeline_action(request, data):
+    lead_id = urllib.parse.unquote(request._trace_path.removeprefix("/api/leads/").removesuffix("/pipeline-action"))
+    action = data.get("action")
+    payload = data.get("payload") if isinstance(data.get("payload"), dict) else data
+    lead = request.account.crm.run_pipeline_action(lead_id, action, payload)
     request.send_json(200, {"lead": lead, "state": request.ctx.state()})
 
 
@@ -811,6 +874,7 @@ ROUTES = [
     ("POST", "/api/leads", post_lead, "POST"),
     ("POST", "/api/leads/{id}/fields", post_fields, "POST"),
     ("POST", "/api/leads/{id}/pipeline", post_pipeline_step, "POST"),
+    ("POST", "/api/leads/{id}/pipeline-action", post_pipeline_action, "POST"),
     ("POST", "/api/pipeline/settings", post_save_pipeline_settings, "POST"),
     ("POST", "/api/import", post_import, "POST"),
     ("GET", "/api/export.csv", get_export, "GET reads"),

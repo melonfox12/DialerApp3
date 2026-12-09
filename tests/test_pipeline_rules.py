@@ -1,61 +1,56 @@
 import unittest
 
-from features.pipeline_rules import apply_pipeline_rules_for_call
-from shared.pipeline_lifecycle import SITE_WALK_BOOKED_DISPOSITION
+from features.pipeline_lead_rules import apply_disposition_pipeline_effects
+from shared.pipeline_lifecycle import CALLBACK_DISPOSITION, SITE_WALK_BOOKED_DISPOSITION
 
 
 def lead(status="lead"):
     return {"id": "1", "pipeline_status": status, "status": "new"}
 
 
-def connected_call(seconds):
-    return {
-        "picked_up": True,
-        "answered_by": "human",
-        "connected_at": "2026-12-09T15:00:00+00:00",
-        "ended_at": "2026-12-09T15:00:25+00:00",
-    }, {
-        "connected": True,
-        "answered_by": "human",
-        "duration_seconds": seconds,
-    }
-
-
 class PipelineRulesTest(unittest.TestCase):
-    def test_connected_25s_callback_moves_to_conversation(self):
+    def test_connected_follow_up_stays_lead_with_due(self):
         row = lead()
-        call, log = connected_call(25)
-        apply_pipeline_rules_for_call(row, call, "follow_up", call_log_entry=log)
-        self.assertEqual(row["pipeline_status"], "conversation")
-
-    def test_connected_15s_does_not_move(self):
-        row = lead()
-        call, log = connected_call(15)
-        apply_pipeline_rules_for_call(row, call, "follow_up", call_log_entry=log)
+        call = {"picked_up": True, "answered_by": "human"}
+        log = {"connected": True, "answered_by": "human", "duration_seconds": 125}
+        apply_disposition_pipeline_effects(row, "send_info", call=call, call_log_entry=log)
         self.assertEqual(row["pipeline_status"], "lead")
+        self.assertTrue(row.get("next_action_date"))
 
-    def test_voicemail_does_not_move(self):
+    def test_site_walk_booked_moves(self):
         row = lead()
-        call = {"picked_up": False, "answered_by": "voicemail"}
-        log = {"connected": False, "answered_by": "voicemail", "duration_seconds": 120}
-        apply_pipeline_rules_for_call(row, call, "follow_up", call_log_entry=log)
-        self.assertEqual(row["pipeline_status"], "lead")
-
-    def test_late_stage_not_moved_by_conversation_rule(self):
-        row = lead("estimate_quote")
-        call, log = connected_call(25)
-        apply_pipeline_rules_for_call(row, call, "follow_up", call_log_entry=log)
-        self.assertEqual(row["pipeline_status"], "estimate_quote")
-
-    def test_site_walk_booked_moves_from_lead(self):
-        row = lead()
-        apply_pipeline_rules_for_call(row, None, SITE_WALK_BOOKED_DISPOSITION)
-        self.assertEqual(row["pipeline_status"], "site_walk")
+        apply_disposition_pipeline_effects(
+            row,
+            SITE_WALK_BOOKED_DISPOSITION,
+            site_walk_at="2026-12-11T15:00:00-05:00",
+            scheduled_until="2026-12-11T15:00:00-05:00",
+        )
+        self.assertEqual(row["pipeline_status"], "site_walk_booked")
+        self.assertEqual(row["site_walk_at"], "2026-12-11T15:00:00-05:00")
 
     def test_site_walk_booked_does_not_move_backward(self):
         row = lead("clean")
-        apply_pipeline_rules_for_call(row, None, SITE_WALK_BOOKED_DISPOSITION)
+        apply_disposition_pipeline_effects(
+            row,
+            SITE_WALK_BOOKED_DISPOSITION,
+            site_walk_at="2026-12-11T15:00:00-05:00",
+        )
         self.assertEqual(row["pipeline_status"], "clean")
+
+    def test_callback_sets_manual_due(self):
+        row = lead()
+        apply_disposition_pipeline_effects(
+            row,
+            CALLBACK_DISPOSITION,
+            scheduled_until="2026-12-20T14:00:00-05:00",
+        )
+        self.assertEqual(row["pipeline_status"], "lead")
+        self.assertTrue(row.get("next_action_set_manually"))
+
+    def test_disqualified_archives(self):
+        row = lead()
+        apply_disposition_pipeline_effects(row, "disqualified")
+        self.assertTrue(row.get("archived_at"))
 
 
 if __name__ == "__main__":

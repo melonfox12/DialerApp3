@@ -103,7 +103,7 @@ export function filteredLeads() {
   const stateFilter = (byId("stateFilter")?.value || "").trim().toUpperCase();
   const leads = state.leads.filter((lead) => {
     if (filter !== "all" && lead.status !== filter) return false;
-    const ps = String(lead.pipeline_status || lead.pipeline_step || "lead").trim();
+    const ps = String(lead.pipeline_status || "lead").trim();
     if (pipelineFilter !== "all" && ps !== pipelineFilter) return false;
     if (stateFilter && locationText(lead, "state").trim().toUpperCase() !== stateFilter) return false;
     if (!query) return true;
@@ -186,7 +186,7 @@ const PIPELINE_ORDER = Object.fromEntries(
 function sortValue(lead) {
   const key = columnSort.key;
   if (columnSort.kind === "pipeline") {
-    const ps = String(lead.pipeline_status || lead.pipeline_step || "lead").trim();
+    const ps = String(lead.pipeline_status || "lead").trim();
     return PIPELINE_ORDER[ps] ?? 99;
   }
   if (columnSort.kind === "number") {

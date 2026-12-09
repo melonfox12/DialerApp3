@@ -61,9 +61,12 @@ export async function postDisposition(
   request: APIRequestContext,
   leadId: string,
   disposition: string,
+  scheduled_until?: string,
 ): Promise<void> {
+  const data: Record<string, string> = { disposition };
+  if (scheduled_until) data.scheduled_until = scheduled_until;
   const response = await request.post(`/api/leads/${encodeURIComponent(leadId)}/status`, {
-    data: { disposition },
+    data,
   });
   expect(response.ok(), `disposition ${disposition} failed: ${response.status()}`).toBeTruthy();
 }

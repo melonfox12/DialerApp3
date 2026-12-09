@@ -39,6 +39,48 @@
   font-size: 12px;
 }
 
+.pipeline-card-next-action {
+  display: block;
+  font-size: 12px;
+  color: #c8d0dc;
+  margin-top: 4px;
+}
+
+.pipeline-card-due {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.pipeline-due-overdue {
+  color: #f87171;
+}
+
+.pipeline-due-today {
+  color: inherit;
+}
+
+.pipeline-due-future {
+  color: #6f7785;
+}
+
+.pipeline-card-days-in-status {
+  display: inline-block;
+  font-size: 11px;
+  margin-top: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #1f2430;
+  color: #9aa3b2;
+}
+
+.pipeline-card-walk-at {
+  display: block;
+  font-size: 12px;
+  color: #93c5fd;
+  margin-top: 2px;
+}
+
 .pipeline-board-archive {
   margin-top: 12px;
   min-height: 80px;

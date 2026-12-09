@@ -19,7 +19,6 @@ from shared.vocabulary import (
     DEFAULT_DIAL_POOL_STATUS,
     DIAL_POOL_STATUSES,
     LEGACY_CONNECTED_ANSWERS,
-    MANUAL_CALLBACK_HOURS,
     MAX_DIAL_ATTEMPTS_BEFORE_DISQUALIFY,
     NEVER_DIAL_STATUSES,
     NO_PICKUP_CALLBACK_HOURS,
@@ -41,8 +40,7 @@ RETRY_AFTER = {
     CANCELLED: NO_PICKUP_CALLBACK,
     DEAD_LINE: NO_PICKUP_CALLBACK,
 }
-MANUAL_CALLBACK = timedelta(hours=MANUAL_CALLBACK_HOURS)
-CALLBACK_HOLD = max(MANUAL_CALLBACK, NO_PICKUP_CALLBACK) + timedelta(seconds=2)
+CALLBACK_HOLD = NO_PICKUP_CALLBACK + timedelta(seconds=2)
 # Explicit CRM statuses that stay as-is when a Total dials row is written.
 TOTAL_DIALS_PRESERVED_STATUSES = frozenset({
     "contact_engaged",

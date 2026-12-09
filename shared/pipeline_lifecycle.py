@@ -6,9 +6,9 @@ import re
 
 PIPELINE_STATUSES = (
     {"key": "lead", "label": "Lead", "order": 1},
-    {"key": "conversation", "label": "Conversation", "order": 2},
-    {"key": "site_walk", "label": "Site Walk", "order": 3},
-    {"key": "estimate_quote", "label": "Estimate & Quote", "order": 4},
+    {"key": "site_walk_booked", "label": "Site Walk Booked", "order": 2},
+    {"key": "estimating", "label": "Estimating", "order": 3},
+    {"key": "quote_sent", "label": "Quote Sent", "order": 4},
     {"key": "contract_deposit", "label": "Contract & Deposit", "order": 5},
     {"key": "schedule_mobilize", "label": "Schedule & Mobilize", "order": 6},
     {"key": "clean", "label": "Clean", "order": 7},
@@ -22,11 +22,18 @@ PIPELINE_STATUS_LABELS = {item["key"]: item["label"] for item in PIPELINE_STATUS
 PIPELINE_STATUS_ORDER = {item["key"]: item["order"] for item in PIPELINE_STATUSES}
 DEFAULT_PIPELINE_STATUS = "lead"
 
-# Auto-move Lead → Conversation when talk time exceeds this (seconds from connect).
-PIPELINE_CONVERSATION_MIN_SECONDS = 21
-
 SITE_WALK_BOOKED_DISPOSITION = "site_walk_booked"
 LEGACY_BOOKED_DISPOSITION = "booked"
+CALLBACK_DISPOSITION = "callback"
+QUOTE_SENT_DISPOSITION = "quote_sent"
+
+QUOTE_LOST_REASONS = (
+    "Price",
+    "Timing",
+    "Went with another sub",
+    "No response",
+    "Other",
+)
 
 _PIPELINE_IMPORT_HEADER = frozenset({
     "pipelinestatus",
@@ -36,23 +43,34 @@ _PIPELINE_IMPORT_HEADER = frozenset({
     "step",
 })
 
+_LEGACY_STATUS_ALIASES = {
+    "conversation": "lead",
+    "site_walk": "site_walk_booked",
+    "estimate_quote": "estimating",
+    "estimate and quote": "estimating",
+    "site walk": "site_walk_booked",
+}
+
 _LEGACY_STEP_TO_STATUS = {
     "new": "lead",
     "no_answer": "lead",
-    "follow_up": "conversation",
-    "booked": "site_walk",
+    "follow_up": "lead",
+    "booked": "site_walk_booked",
     "dialed": "lead",
-    "call_1": "conversation",
-    "email_1": "conversation",
-    "linkedin_add": "conversation",
-    "call_2": "conversation",
-    "email_2": "conversation",
-    "linkedin_message": "conversation",
-    "call_3": "conversation",
-    "email_3": "conversation",
-    "any_channel": "conversation",
-    "qualified": "conversation",
+    "call_1": "lead",
+    "email_1": "lead",
+    "linkedin_add": "lead",
+    "call_2": "lead",
+    "email_2": "lead",
+    "linkedin_message": "lead",
+    "call_3": "lead",
+    "email_3": "lead",
+    "any_channel": "lead",
+    "qualified": "lead",
     "step_new": "lead",
+    "conversation": "lead",
+    "site_walk": "site_walk_booked",
+    "estimate_quote": "estimating",
 }
 
 
@@ -67,8 +85,8 @@ def pipeline_status_rank(key: str) -> int:
     return PIPELINE_STATUS_ORDER.get(str(key or "").strip(), 0)
 
 
-def can_set_pipeline_status(current: str, desired: str) -> bool:
-    """Never move backward on the lifecycle."""
+def can_auto_advance_pipeline_status(current: str, desired: str) -> bool:
+    """Automatic moves (dialer, card actions) must not move backward."""
     cur = str(current or DEFAULT_PIPELINE_STATUS).strip() or DEFAULT_PIPELINE_STATUS
     nxt = str(desired or "").strip()
     if nxt not in PIPELINE_STATUS_ORDER:
@@ -82,8 +100,16 @@ def map_legacy_pipeline_value(raw: str | None) -> str:
     key = str(raw or "").strip()
     if key in PIPELINE_STATUS_ORDER:
         return key
+    folded = key.casefold().replace("-", "_")
+    if folded in _LEGACY_STATUS_ALIASES:
+        return _LEGACY_STATUS_ALIASES[folded]
+    norm = _normalize_label(key).replace(" ", "_")
+    if norm in _LEGACY_STATUS_ALIASES:
+        return _LEGACY_STATUS_ALIASES[norm]
     if key in _LEGACY_STEP_TO_STATUS:
         return _LEGACY_STEP_TO_STATUS[key]
+    if folded in _LEGACY_STEP_TO_STATUS:
+        return _LEGACY_STEP_TO_STATUS[folded]
     return DEFAULT_PIPELINE_STATUS
 
 
@@ -100,13 +126,17 @@ def parse_pipeline_status_import(value) -> str | None:
     folded = text.casefold().replace("-", "_").replace(" ", "_")
     if folded in PIPELINE_STATUS_ORDER:
         return folded
+    if folded in _LEGACY_STATUS_ALIASES:
+        return _LEGACY_STATUS_ALIASES[folded]
     norm_in = _normalize_label(text)
     for item in PIPELINE_STATUSES:
         if _normalize_label(item["label"]) == norm_in:
             return item["key"]
         if _normalize_label(item["key"].replace("_", " ")) == norm_in:
             return item["key"]
-    return map_legacy_pipeline_value(folded) if folded in _LEGACY_STEP_TO_STATUS else None
+    if folded in _LEGACY_STEP_TO_STATUS:
+        return _LEGACY_STEP_TO_STATUS[folded]
+    return None
 
 
 def is_pipeline_status_column_header(header: str) -> bool:
@@ -121,6 +151,10 @@ def normalize_disposition_key(disposition: str | None) -> str:
     text = str(disposition or "").strip()
     if text == LEGACY_BOOKED_DISPOSITION:
         return SITE_WALK_BOOKED_DISPOSITION
+    if text == "follow_up":
+        return CALLBACK_DISPOSITION
+    if text == "call_back":
+        return CALLBACK_DISPOSITION
     return text
 
 
@@ -128,8 +162,10 @@ def disposition_display_label(disposition: str | None) -> str:
     key = normalize_disposition_key(disposition)
     if key == SITE_WALK_BOOKED_DISPOSITION:
         return "Site Walk Booked"
-    if key == "follow_up":
-        return "Follow up"
+    if key == CALLBACK_DISPOSITION:
+        return "Callback"
+    if key == QUOTE_SENT_DISPOSITION:
+        return "Quote Sent"
     if key == "no_answer":
         return "No answer"
     if key == "disqualified":
@@ -137,6 +173,10 @@ def disposition_display_label(disposition: str | None) -> str:
     if key == "wrong_number":
         return "Wrong number"
     return key.replace("_", " ").title() if key else ""
+
+
+def pipeline_status_display(key: str) -> str:
+    return PIPELINE_STATUS_LABELS.get(str(key or "").strip(), "Lead")
 
 
 def pipeline_steps_for_board():
