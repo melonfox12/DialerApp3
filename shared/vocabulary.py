@@ -1,6 +1,7 @@
 """Single definitions for statuses, dispositions, metrics, stages, timezones, and setting keys."""
 
 import json
+from datetime import date
 
 from shared.pipeline_lifecycle import (
     DEFAULT_PIPELINE_STATUS,
@@ -168,6 +169,8 @@ METRIC_KEYS = (
 
 # Performance page. A conversation is a connected call at least this long.
 CONVERSATION_MIN_SECONDS = 30
+# Daily Activity Log: callback_scheduled events are authoritative from this Eastern date.
+STATS_RELIABLE_FROM_DATE = date(2026, 12, 9)
 # Tags the agent puts on a connected call. "booked" also marks the prospect booked.
 CALL_OUTCOMES = (
     {"key": "not_interested", "label": "Disqualified"},

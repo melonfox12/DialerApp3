@@ -39,6 +39,7 @@ from shared.pipeline_lifecycle import (
     normalize_disposition_key,
 )
 from features import pipeline_rules
+from features._prospects import activity_emit
 from shared.dial_policy import agent_reservation_blocks_other_apps, clear_agent_reservation_fields
 from shared.vocabulary import (
     AGENT_RESERVED_ID_FIELD,
@@ -69,11 +70,12 @@ PIPELINE_FOLLOW_STATUSES = frozenset({"new", "dialed", "contact_engaged", "quali
 
 
 class ProspectStore:
-    def __init__(self, path=None, *, client=None, user_id=None):
+    def __init__(self, path=None, *, client=None, user_id=None, activity_events=None):
         if client is not None:
             self.backend = SupabaseBackend(client, user_id)
         else:
             self.backend = LocalBackend(path)
+        self.activity_events = activity_events
         self._pipeline_steps = merge_pipeline_steps([])
         self._pipeline_step_keys = frozenset(s["key"] for s in self._pipeline_steps)
         self.pipeline_revision = 0
@@ -309,6 +311,11 @@ class ProspectStore:
             return
         if text in DISPOSITION_TO_STATUS or text == normalize_disposition_key("booked"):
             lead[LAST_CALL_DISPOSITION_FIELD] = text
+        log = lead.get("call_log") or []
+        if not log:
+            return
+        latest = max(log, key=lambda row: str(row.get("started_at") or ""))
+        latest["disposition"] = text
 
     def _pipeline_step_for_status(self, status):
         if status == "new":
@@ -421,13 +428,17 @@ class ProspectStore:
             if agent_reservation_blocks_other_apps(lead, agent_writer_id):
                 raise ValueError(f"{agent_use_status_text(lead)} — reserved for an AI agent.")
             previous = canonical_status(lead.get("status"))
+            previous_scheduled_until = lead.get("scheduled_until")
             changed_at = utc_now().isoformat()
             if previous != status:
-                lead.setdefault("status_history", []).append({
+                history_row = {
                     "from_status": previous,
                     "to_status": status,
                     "changed_at": changed_at,
-                })
+                }
+                if disposition:
+                    history_row["disposition"] = normalize_disposition_key(disposition)
+                lead.setdefault("status_history", []).append(history_row)
             lead["status"] = status
             if not str(lead.get("pipeline_status") or "").strip():
                 lead["pipeline_status"] = DEFAULT_PIPELINE_STATUS
@@ -459,7 +470,56 @@ class ProspectStore:
             self.backend.save_locked(lead)
             saved = dict(lead)
             record_prospect_routing(saved, disposition=disposition, source="set_status")
+            self._emit_activity_after_status(
+                lead_id,
+                previous,
+                status,
+                changed_at,
+                disposition=disposition,
+                scheduled_until=saved.get("scheduled_until"),
+                previous_scheduled=previous_scheduled_until,
+                explicit_callback=scheduled_until is not None,
+            )
             return saved
+
+    def _emit_activity_after_status(
+        self,
+        lead_id,
+        previous_status,
+        new_status,
+        changed_at,
+        *,
+        disposition=None,
+        scheduled_until=None,
+        previous_scheduled=None,
+        explicit_callback=False,
+    ):
+        store = self.activity_events
+        if not store:
+            return
+        try:
+            snapshot = store.snapshot()
+            disp = normalize_disposition_key(disposition) if disposition else ""
+            if disp == "callback" and explicit_callback and scheduled_until:
+                activity_emit.emit_callback_scheduled(
+                    store,
+                    lead_id,
+                    changed_at,
+                    scheduled_until=scheduled_until,
+                )
+            activity_emit.emit_walk_lifecycle(
+                store,
+                snapshot,
+                lead_id,
+                changed_at,
+                disposition=disp,
+                previous_booked=previous_status == "booked",
+                still_booked=new_status == "booked",
+                scheduled_until=scheduled_until or "",
+                previous_scheduled_until=previous_scheduled,
+            )
+        except OSError:
+            return
 
     def reserve_for_agent(self, lead_id, agent_id, agent_name):
         with self.lock:
@@ -551,6 +611,8 @@ class ProspectStore:
             # None means unknown, the value older entries have.
             "connected": entry["connected"] if isinstance(entry.get("connected"), bool) else None,
             "outcome": entry.get("outcome") if entry.get("outcome") in CALL_OUTCOME_KEYS else None,
+            "dial_source": str(entry.get("dial_source") or "human").strip() or "human",
+            "disposition": normalize_disposition_key(entry.get("disposition")) if entry.get("disposition") else "",
             "script_industry": str(entry.get("script_industry") or "").strip(),
             "script_prospect_type": str(entry.get("script_prospect_type") or "").strip(),
             "script_variation": entry.get("script_variation"),
@@ -565,6 +627,8 @@ class ProspectStore:
                 record["outcome"] = record["outcome"] or next((item.get("outcome") for item in replaced if item.get("outcome")), None)
                 prior = next((item for item in replaced if item), None)
                 if prior:
+                    if not record.get("disposition") and prior.get("disposition"):
+                        record["disposition"] = prior.get("disposition")
                     if not record["script_industry"]:
                         record["script_industry"] = str(prior.get("script_industry") or "")
                     if not record["script_prospect_type"]:

@@ -248,6 +248,7 @@ def _dial_record(call, duration, answered_by=None):
         "connected": bool(call.get("picked_up")) and str(answered) != "voicemail",
         "dial_source": dial_source,
         "outcome": call.get("outcome"),
+        "disposition": call.get("disposition") or None,
         "script_industry": call.get("script_industry") or "",
         "script_prospect_type": call.get("script_prospect_type") or "",
         "script_variation": call.get("script_variation"),

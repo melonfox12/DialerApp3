@@ -1,0 +1,101 @@
+.activity-tab-panel,
+.activity-day-panel {
+  padding: 0 32px 32px;
+  max-width: 960px;
+}
+
+.activity-log-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.activity-totals-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.activity-log-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.activity-log-table th,
+.activity-log-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.activity-log-row {
+  cursor: pointer;
+}
+
+.activity-log-row:hover {
+  background: var(--canvas-elevated, rgba(255, 255, 255, 0.03));
+}
+
+.activity-row-export {
+  min-width: 36px;
+}
+
+.activity-day-header {
+  margin-bottom: 20px;
+}
+
+.activity-day-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.activity-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.activity-filter-chip {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.activity-filter-chip.active {
+  border-color: var(--primary);
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+.activity-badge {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--line);
+  font-size: 11px;
+}
+
+.activity-reliability-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.activity-lead-link {
+  padding: 0;
+  font: inherit;
+  text-align: left;
+}

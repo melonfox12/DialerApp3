@@ -1,13 +1,11 @@
 import { request } from "./api.js";
 import { showToast } from "./notify.js";
 
-function localTodayIso() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset() * 60_000;
-  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+export function easternTodayIso(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(date);
 }
 
-function shiftDays(iso, delta) {
+export function shiftDays(iso, delta) {
   const base = new Date(`${iso}T12:00:00`);
   base.setDate(base.getDate() + delta);
   return base.toISOString().slice(0, 10);
@@ -20,13 +18,15 @@ export async function downloadActivityCsv({ from, to, scope = "me" }) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = from === to ? `godial-activity_${from}.csv` : `godial-activity_${from}_to_${to}.csv`;
+  anchor.download = from === to
+    ? `godial-activity-${from}.csv`
+    : `godial-activity-${from}_to_${to}.csv`;
   anchor.click();
   URL.revokeObjectURL(url);
 }
 
 export async function exportTodayActivity() {
-  const day = localTodayIso();
+  const day = easternTodayIso();
   try {
     await downloadActivityCsv({ from: day, to: day, scope: "me" });
     showToast("Activity CSV downloaded");
@@ -55,7 +55,7 @@ export function bindActivityExportControls(root) {
 }
 
 export function presetActivityRange(preset, fromInput, toInput) {
-  const today = localTodayIso();
+  const today = easternTodayIso();
   if (preset === "today") {
     fromInput.value = today;
     toInput.value = today;
@@ -67,7 +67,7 @@ export function presetActivityRange(preset, fromInput, toInput) {
     fromInput.value = shiftDays(today, -6);
     toInput.value = today;
   } else if (preset === "month") {
-    fromInput.value = `${today.slice(0, 8)}01`;
+    fromInput.value = shiftDays(today, -29);
     toInput.value = today;
   }
 }

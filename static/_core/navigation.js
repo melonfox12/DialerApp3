@@ -5,8 +5,8 @@ import { renderCallerPool, renderTable } from "./registry.js";
 import { render } from "./render.js";
 import { S } from "./state.js";
 
-const DASHBOARD_TABS = ["dialer", "aiDialerAgent", "performance", "team", "analytics", "pipeline", "workflow", "prospects", "pool", "dials"];
-const PRIMARY_DASHBOARD_TABS = ["dialer", "prospects", "pipeline", "analytics"];
+const DASHBOARD_TABS = ["dialer", "aiDialerAgent", "performance", "team", "analytics", "activity", "pipeline", "workflow", "prospects", "pool", "dials"];
+const PRIMARY_DASHBOARD_TABS = ["dialer", "prospects", "pipeline", "analytics", "activity"];
 const LOCKED_DASHBOARD_TABS = ["aiDialerAgent", "performance", "workflow", "pool", "dials"];
 const TAB_ORDER_KEY = "prospect-desk-sidebar-order";
 const TAB_ACTIVE_KEY = "prospect-desk-dashboard-tab";
@@ -39,6 +39,7 @@ const TAB_BUTTONS = {
   performance: "performanceTabButton",
   team: "teamTabButton",
   analytics: "analyticsTabButton",
+  activity: "activityTabButton",
   pipeline: "pipelineTabButton",
   workflow: "workflowTabButton",
   prospects: "prospectsTabButton",
@@ -51,6 +52,7 @@ const TAB_TITLES = {
   performance: "Performance",
   team: "Team",
   analytics: "Analytics",
+  activity: "Daily Activity Log",
   pipeline: "Pipeline",
   workflow: "Workflow",
   prospects: "Prospects",
@@ -361,8 +363,13 @@ export function setDashboardTab(name, moveFocus = false) {
   byId("metricsPanel").hidden = S.dashboardTab !== "performance";
   byId("teamPanel").hidden = S.dashboardTab !== "team";
   byId("analyticsPanel").hidden = S.dashboardTab !== "analytics";
-  for (const tab of ["performance", "team", "analytics", "pipeline", "workflow", "prospects", "pool", "dials"]) {
-    byId(`${tab}TabPanel`).hidden = S.dashboardTab !== tab;
+  for (const tab of ["performance", "team", "analytics", "activity", "pipeline", "workflow", "prospects", "pool", "dials"]) {
+    byId(`${tab}TabPanel`) && (byId(`${tab}TabPanel`).hidden = S.dashboardTab !== tab);
+  }
+  const dayPanel = byId("activityDayPanel");
+  if (dayPanel) dayPanel.hidden = S.dashboardTab !== "activity" || Boolean(window.location.pathname.match(/^\/activity\/\d{4}-\d{2}-\d{2}\/?$/));
+  if (S.dashboardTab === "activity") {
+    import("../features/activity.js").then((module) => module.syncActivityRoute());
   }
   applyPageTitle();
   byId("crmView")?.classList.toggle("is-workflow-view", S.dashboardTab === "workflow");
@@ -422,6 +429,9 @@ export function bindNavigation() {
         showToast("This page is locked.");
         return;
       }
+      if (tabButton.dataset.dashboardTab === "activity") {
+        window.history.pushState({}, "", "/activity");
+      }
       setDashboardTab(tabButton.dataset.dashboardTab);
     });
     tabButton.addEventListener("keydown", (event) => {
@@ -450,7 +460,8 @@ export function bindNavigation() {
     modeButton.addEventListener("click", () => setPerformanceMode(modeButton.dataset.performanceMode));
   }
   window.addEventListener("resize", syncPerformanceDocumentHeight);
-  setDashboardTab(savedDashboardTab());
+  const initialTab = window.location.pathname.startsWith("/activity") ? "activity" : savedDashboardTab();
+  setDashboardTab(initialTab);
   requestAnimationFrame(() => {
     syncPerformanceDocumentHeight();
   });

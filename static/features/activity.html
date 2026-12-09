@@ -1,0 +1,56 @@
+        <section id="activityTabPanel" class="dashboard-tab-panel activity-tab-panel" role="tabpanel" aria-labelledby="activityTabButton" tabindex="-1" hidden>
+          <div class="page-heading">
+            <h1 class="page-title">Daily Activity Log</h1>
+            <p class="page-lead">Your outbound calls, callbacks and site walks by Eastern day.</p>
+          </div>
+          <p id="activityFollowupNotice" class="activity-reliability-note" hidden></p>
+          <div class="activity-log-toolbar performance-export-row">
+            <label>From <input id="activityRangeFrom" data-activity-from type="date" class="performance-export-date"></label>
+            <label>To <input id="activityRangeTo" data-activity-to type="date" class="performance-export-date"></label>
+            <button id="activityExportRangeButton" type="button" class="button button-primary">Export range</button>
+            <button id="activityExportTodayButton" type="button" class="button button-quiet">Export today</button>
+          </div>
+          <div class="activity-totals-row stat-tiles" id="activityTotalsRow" aria-label="Range totals"></div>
+          <div class="activity-log-table-wrap">
+            <table class="activity-log-table" id="activityLogTable">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Dials</th>
+                  <th scope="col">Conversations</th>
+                  <th scope="col">Follow-ups</th>
+                  <th scope="col">Site walks</th>
+                  <th scope="col"><span class="sr-only">Export</span></th>
+                </tr>
+              </thead>
+              <tbody id="activityLogBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="activityDayPanel" class="dashboard-tab-panel activity-day-panel" hidden>
+          <div class="activity-day-header">
+            <a href="/activity" id="activityDayBack" class="button button-quiet">← Daily Activity Log</a>
+            <div class="activity-day-title-row">
+              <h1 id="activityDayHeading" class="page-title"></h1>
+              <button id="activityDayExportButton" type="button" class="button button-primary">Export this day</button>
+            </div>
+          </div>
+          <div class="activity-totals-row stat-tiles" id="activityDaySummary"></div>
+          <div class="activity-filter-chips" id="activityDayFilters" role="toolbar" aria-label="Filter actions"></div>
+          <div class="activity-log-table-wrap">
+            <table class="activity-log-table" id="activityDayActionsTable">
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Lead</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Talk time</th>
+                  <th scope="col">Counted as</th>
+                </tr>
+              </thead>
+              <tbody id="activityDayActionsBody"></tbody>
+            </table>
+          </div>
+        </section>

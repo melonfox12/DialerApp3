@@ -53,6 +53,8 @@ def _normalize_entry(entry):
         "transcript_lines": int(transcript_lines) if transcript_lines not in (None, "") else 0,
         "connected": connected,
         "outcome": outcome,
+        "dial_source": str(item.get("dial_source") or "human").strip() or "human",
+        "disposition": str(item.get("disposition") or "").strip() or None,
     }
 
 

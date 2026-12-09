@@ -67,6 +67,7 @@ class HandlerMixin:
                 os.path.join(STATIC_DIR, "features", "pipeline.html"),
                 os.path.join(STATIC_DIR, "features", "workflow.html"),
                 os.path.join(STATIC_DIR, "features", "prospects.html"),
+                os.path.join(STATIC_DIR, "features", "activity.html"),
                 os.path.join(STATIC_DIR, "shell-end.html"),
                 os.path.join(STATIC_DIR, "features", "settings.html"),
                 os.path.join(STATIC_DIR, "shell-doc-end.html"),
@@ -131,6 +132,9 @@ class HandlerMixin:
 
         def serve_static(self, path):
             if path in ("/", "/index.html", "/static/", "/static/index.html"):
+                self.send_app_page()
+                return True
+            if path == "/activity" or (path.startswith("/activity/") and path.count("/") == 2):
                 self.send_app_page()
                 return True
             rel = path[len("/static/"):] if path.startswith("/static/") else path.lstrip("/")

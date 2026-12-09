@@ -10,6 +10,7 @@ from features._dialer.caller_id_queue import CallerIdQueueStore
 from features.call_scripts import CallScriptsStore
 from features._prospects.dial_archive import DialArchiveStore
 from features._prospects.dial_records import DialRecordsStore
+from features._prospects.activity_events import LocalActivityEventsStore, SupabaseActivityEventsStore
 from features.prospects import ProspectStore
 from features.settings import load_app_settings, save_app_settings
 from shared.config import CRM_PATH, ENV_PATH, METRICS_PATH, PUBLIC_API_PATHS, read_env
@@ -17,12 +18,13 @@ from shared.infra import SupabaseClient, utc_now
 
 
 class Account:
-    def __init__(self, crm, metrics, dialer, dial_archive, dial_records):
+    def __init__(self, crm, metrics, dialer, dial_archive, dial_records, activity_events=None):
         self.crm = crm
         self.metrics = metrics
         self.dialer = dialer
         self.dial_archive = dial_archive
         self.dial_records = dial_records
+        self.activity_events = activity_events
         self.last_client_at = utc_now().isoformat()
 
     def touch_client(self):
@@ -60,7 +62,8 @@ class AppRuntime:
         else:
             self.client = None
             self.storage_name = "local JSON files"
-            crm = ProspectStore(CRM_PATH)
+            activity_events = LocalActivityEventsStore(CRM_PATH)
+            crm = ProspectStore(CRM_PATH, activity_events=activity_events)
             metrics = MetricsStore(METRICS_PATH)
             dial_archive = DialArchiveStore(crm_path=CRM_PATH)
             dial_records = DialRecordsStore(crm_path=CRM_PATH)
@@ -71,7 +74,7 @@ class AppRuntime:
             dialer.token_index = self.tokens
             dialer.caller_id_queue_store = CallerIdQueueStore(crm_path=CRM_PATH)
             dialer.call_scripts_store = CallScriptsStore(crm_path=CRM_PATH)
-            self.local = Account(crm, metrics, dialer, dial_archive, dial_records)
+            self.local = Account(crm, metrics, dialer, dial_archive, dial_records, activity_events)
             merged = {**read_env(ENV_PATH), **dialer.account_values}
             try:
                 crm.sync_pipeline_from_account_values(merged, migrate=False)
@@ -114,7 +117,8 @@ class AppRuntime:
                 membership = org.load_membership(self.client, user_id)
             org.attach_membership_to_dialer(existing.dialer, membership)
             return existing
-        crm = ProspectStore(client=self.client, user_id=user_id)
+        activity_events = SupabaseActivityEventsStore(self.client, user_id=user_id)
+        crm = ProspectStore(client=self.client, user_id=user_id, activity_events=activity_events)
         metrics = SupabaseMetricsStore(self.client, user_id=user_id)
         dial_archive = DialArchiveStore(client=self.client, user_id=user_id)
         dial_records = DialRecordsStore(client=self.client, user_id=user_id)
@@ -139,7 +143,7 @@ class AppRuntime:
         except OSError:
             membership = org.load_membership(self.client, user_id)
         org.attach_membership_to_dialer(dialer, membership)
-        account = Account(crm, metrics, dialer, dial_archive, dial_records)
+        account = Account(crm, metrics, dialer, dial_archive, dial_records, activity_events)
         with self.session_lock:
             current = self.sessions.get(user_id)
             if current:

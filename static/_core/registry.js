@@ -46,6 +46,9 @@ export function rendererScopeEnabled(scope) {
       case "team":
         if (tab === "team") return true;
         break;
+      case "activity":
+        if (tab === "activity") return true;
+        break;
       case "pipeline":
         if (tab === "pipeline") return true;
         break;

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { createLead, openAppShell, postDisposition } from './helpers';
 
 const CSV_HEADER =
-  'date,dials,conversations_30s,followups_added,walkthroughs_booked,scope,rep,source,exported_at';
+  'date,dials,conversations_30s,followups_added,walkthroughs_booked';
 
 function easternTodayIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
@@ -16,29 +16,19 @@ function parseCsv(text: string): string[][] {
 }
 
 test.describe('Daily activity export', () => {
-  test('GET /api/activity/daily returns protocol CSV with zero-filled days', async ({ request }) => {
+  test('GET /api/activity/daily omits all-zero days in range export', async ({ request }) => {
     const response = await request.get('/api/activity/daily?from=2026-03-01&to=2026-03-03&scope=me');
     expect(response.ok()).toBeTruthy();
     expect(response.headers()['content-type']).toContain('text/csv');
-    expect(response.headers()['content-disposition']).toContain('godial-activity_2026-03-01_to_2026-03-03.csv');
+    expect(response.headers()['content-disposition']).toContain('godial-activity-2026-03-01_to_2026-03-03.csv');
 
     const text = await response.text();
     const rows = parseCsv(text);
     expect(rows[0].join(',')).toBe(CSV_HEADER);
-    expect(rows).toHaveLength(4);
-    for (const row of rows.slice(1)) {
-      expect(row[0]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(row[1]).toBe('0');
-      expect(row[2]).toBe('0');
-      expect(row[3]).toBe('0');
-      expect(row[4]).toBe('0');
-      expect(row[5]).toBe('me');
-      expect(row[7]).toBe('godial');
-      expect(row[8]).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    }
+    expect(rows).toHaveLength(1);
   });
 
-  test('follow-up disposition appears in followups_added for export day', async ({ request }) => {
+  test('follow_up disposition does not add followups_added', async ({ request }) => {
     const day = easternTodayIso();
     const { id } = await createLead(request, 'E2E Activity Follow Up');
     await postDisposition(request, id, 'follow_up');
@@ -48,10 +38,9 @@ test.describe('Daily activity export', () => {
     );
     expect(response.ok()).toBeTruthy();
     const rows = parseCsv(await response.text());
-    expect(rows).toHaveLength(2);
-    const data = rows[1];
-    expect(data[0]).toBe(day);
-    expect(Number(data[3])).toBeGreaterThanOrEqual(1);
+    if (rows.length > 1) {
+      expect(Number(rows[1][3])).toBe(0);
+    }
   });
 
   test('scope=team is refused without manager membership', async ({ request }) => {
@@ -78,7 +67,7 @@ test.describe('Daily activity export', () => {
       exportButton.click(),
     ]);
     const name = download.suggestedFilename();
-    expect(name).toMatch(/^godial-activity_\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(name).toMatch(/^godial-activity-\d{4}-\d{2}-\d{2}\.csv$/);
 
     const path = await download.path();
     expect(path).toBeTruthy();
@@ -112,6 +101,6 @@ test.describe('Daily activity export', () => {
       page.waitForEvent('download'),
       exportButton.click(),
     ]);
-    expect(download.suggestedFilename()).toBe(`godial-activity_${day}.csv`);
+    expect(download.suggestedFilename()).toBe(`godial-activity-${day}.csv`);
   });
 });

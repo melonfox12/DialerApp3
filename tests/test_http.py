@@ -457,6 +457,8 @@ EXPECTED_ROUTES = {
     ("POST", "/api/pipeline/settings"),
     ("GET", "/api/export.csv"),
     ("GET", "/api/activity/daily"),
+    ("GET", "/api/activity/days"),
+    ("GET", "/api/activity/days/{date}/actions"),
     ("DELETE", "/api/leads/{id}"),
     ("GET", "/api/state"),
     ("GET", "/api/leads"),
