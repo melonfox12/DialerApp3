@@ -1,5 +1,5 @@
 import { selectedLeadIds, selection } from "./selection.js";
-import { createCrmStatusSelect } from "../../_core/format.js";
+import { createCrmStatusSelect, createPipelineStatusSelect } from "../../_core/format.js";
 import { prospectDisplayName } from "../../_core/format.js";
 import { formatPhoneNumber } from "../../_core/phone.js";
 import { LEAD_COLUMNS } from "./query.js";
@@ -85,6 +85,13 @@ function statusCell(lead) {
 function appendLeadColumn(row, lead, column) {
   if (column.key === "status") {
     row.append(statusCell(lead));
+    return;
+  }
+  if (column.key === "pipeline_status") {
+    const cell = document.createElement("td");
+    cell.className = "pipeline-status-cell";
+    cell.append(createPipelineStatusSelect(lead));
+    row.append(cell);
     return;
   }
   if (column.key === "phone") {

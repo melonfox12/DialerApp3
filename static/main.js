@@ -30,6 +30,7 @@ bindAnalytics();
 bindCsv();
 byId("searchInput").addEventListener("input", renderTable);
 byId("statusFilter").addEventListener("change", () => { void resetProspectsTable(); });
+byId("pipelineStatusFilter")?.addEventListener("change", () => { void resetProspectsTable(); });
 byId("stateFilter").addEventListener("change", () => { void resetProspectsTable(); });
 byId("loadMoreProspectsButton")?.addEventListener("click", () => { void loadMoreProspects(); });
 for (const id of ["minTotalReviews", "maxTotalReviews", "minRecentReviews"]) {

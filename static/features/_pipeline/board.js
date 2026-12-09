@@ -288,16 +288,11 @@ function callbackEnteredAt(lead) {
 }
 
 export function effectivePipelineStep(lead) {
-  if (!lead) return null;
-  if (lead.status === "closed") return null;
-  if (lead.status === "new") return PIPELINE_NEW_STEP;
-  if (lead.status === "dialed") return PIPELINE_NO_ANSWER_STEP;
-  if (lead.status === "contact_engaged" || lead.status === "qualified") return PIPELINE_FOLLOW_UP_STEP;
-  if (lead.status === "booked") return PIPELINE_BOOKED_STEP;
-  const stored = String(lead.pipeline_step || "").trim();
+  if (!lead || lead.status === "closed") return null;
+  const stored = String(lead.pipeline_status || lead.pipeline_step || "").trim();
   if (LEGACY_PIPELINE_STEP_MAP[stored]) return LEGACY_PIPELINE_STEP_MAP[stored];
   if (getPipelineStepKeys().includes(stored)) return stored;
-  return null;
+  return PIPELINE_NEW_STEP;
 }
 
 export function pipelineStepEnteredAt(lead, step) {
@@ -665,11 +660,7 @@ function bindColumnDrop(column, stepKey) {
 }
 
 function columnHint(step) {
-  if (step.key === PIPELINE_NEW_STEP) return "Main dial list";
-  if (step.key === PIPELINE_NO_ANSWER_STEP) return "2h callback queue";
-  if (step.key === PIPELINE_FOLLOW_UP_STEP) return "Out of auto-dial";
-  if (step.key === PIPELINE_BOOKED_STEP) return "Meetings booked";
-  return "No step timer";
+  return step?.label ? `Step ${(getPipelineSteps().findIndex((item) => item.key === step.key) + 1) || ""}`.trim() : "";
 }
 
 function renderPipelineColumn(board, stepKey, stepLabel, leads, step, panelState) {

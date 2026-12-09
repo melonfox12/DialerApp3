@@ -34,6 +34,7 @@ class Part1:
 
     def test_disposition_mapping(self):
         expected = {
+            "site_walk_booked": "booked",
             "booked": "booked",
             "follow_up": "contact_engaged",
             "no_answer": "dialed",

@@ -14,6 +14,10 @@ import { showToast } from "../../_core/notify.js";
 import { render } from "../../core.js";
 
 export function bindProspects() {
+  document.addEventListener("prospect-pipeline-status", (event) => {
+    const { lead, pipeline_status, select } = event.detail;
+    changePipelineStatus(lead, pipeline_status, select);
+  });
   document.addEventListener("prospect-status", (event) => {
     const { lead, status, select } = event.detail;
     changeLeadStatus(lead, status, select);
@@ -21,6 +25,24 @@ export function bindProspects() {
   document.addEventListener("prospect-field", (event) => {
     saveLeadField(event.detail);
   });
+}
+
+export async function changePipelineStatus(lead, pipeline_status, select) {
+  const next = String(pipeline_status || "").trim();
+  select.disabled = true;
+  byId("saveState").textContent = "Saving…";
+  try {
+    const result = await postJson(`/api/leads/${encodeURIComponent(lead.id)}/pipeline`, { step: next });
+    await applyMutationPayload(result);
+    byId("saveState").textContent = "All changes saved";
+    render();
+    showToast(`${prospectDisplayName(lead)}: pipeline updated`);
+  } catch (error) {
+    select.value = lead.pipeline_status || lead.pipeline_step || "lead";
+    select.disabled = false;
+    byId("saveState").textContent = "Save failed";
+    showToast(error.message, true);
+  }
 }
 
 export async function changeLeadStatus(lead, status, select) {

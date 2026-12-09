@@ -41,6 +41,13 @@ create table if not exists public.prospects (
     call_log jsonb not null default '[]'::jsonb,
     pipeline_step text,
     pipeline_step_entered_at timestamptz,
+    pipeline_status text not null default 'lead' check (
+        pipeline_status in (
+            'lead', 'conversation', 'site_walk', 'estimate_quote', 'contract_deposit',
+            'schedule_mobilize', 'clean', 'inspect', 'invoice_paid', 'follow_up'
+        )
+    ),
+    pipeline_status_updated_at timestamptz,
     pipeline_history jsonb not null default '[]'::jsonb,
     status_history jsonb not null default '[]'::jsonb,
     booked_at timestamptz,

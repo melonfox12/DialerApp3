@@ -49,8 +49,11 @@ def dialer_stage(running, paused, active, pending_outcome, in_flight):
 
 
 def status_for_disposition(disposition):
+    from shared.pipeline_lifecycle import normalize_disposition_key
+
+    key = normalize_disposition_key(disposition)
     try:
-        return DISPOSITION_TO_STATUS[disposition]
+        return DISPOSITION_TO_STATUS[key]
     except KeyError as exc:
         raise ValueError("Unknown call disposition.") from exc
 

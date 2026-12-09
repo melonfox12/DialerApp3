@@ -390,7 +390,12 @@ def post_status(request, data):
     lead = next((item for item in dialer.crm.snapshot() if item.get("id") == lead_id), None)
     if lead is None:
         raise KeyError("Prospect not found")
-    request.send_json(200, {"lead": lead, "state": state})
+    pipeline_toast = getattr(dialer, "last_pipeline_toast", None)
+    dialer.last_pipeline_toast = None
+    payload = {"lead": lead, "state": state}
+    if pipeline_toast:
+        payload["pipeline_toast"] = pipeline_toast
+    request.send_json(200, payload)
 
 
 def get_dials_export(request):

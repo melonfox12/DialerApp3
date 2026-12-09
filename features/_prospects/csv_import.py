@@ -8,6 +8,11 @@ from io import StringIO
 
 from shared.infra import utc_now
 from shared.prospect_schema import LEAD_TIERS, display_name, map_csv_header, normalize_header
+from shared.pipeline_lifecycle import (
+    DEFAULT_PIPELINE_STATUS,
+    is_pipeline_status_column_header,
+    parse_pipeline_status_import,
+)
 from shared.vocabulary import (
     MANUAL_CALLBACK_HOURS,
     TIMEZONE_ALIASES,
@@ -199,6 +204,8 @@ def _blank_lead():
         "call_log": [],
         "pipeline_step": None,
         "pipeline_step_entered_at": None,
+        "pipeline_status": DEFAULT_PIPELINE_STATUS,
+        "pipeline_status_updated_at": None,
         "pipeline_history": [],
         "status_history": [],
         "booked_at": None,
@@ -290,9 +297,17 @@ def parse_csv(data, known_phones=()):
         field = map_csv_header(header)
         mapped.append(field)
 
+    pipeline_col = None
+    for index, header in enumerate(headers):
+        if is_pipeline_status_column_header(header):
+            pipeline_col = index
+            break
+
     seen = set(known_phones)
     leads = []
     duplicates = skipped = 0
+    pipeline_status_counts = {}
+    pipeline_defaulted = 0
     for row in records:
         lead = _blank_lead()
         score_fallback = None
@@ -318,8 +333,28 @@ def parse_csv(data, known_phones=()):
             lead["company"] = display_name(lead) if lead.get("contact_name") else phone
         if not lead.get("contact_name"):
             lead["contact_name"] = lead["company"]
+        raw_pipeline = row[pipeline_col] if pipeline_col is not None and pipeline_col < len(row) else None
+        parsed_status = parse_pipeline_status_import(raw_pipeline) if pipeline_col is not None else None
+        if pipeline_col is None or (str(raw_pipeline or "").strip() and parsed_status is None):
+            lead["pipeline_status"] = DEFAULT_PIPELINE_STATUS
+            pipeline_defaulted += 1
+        elif parsed_status:
+            lead["pipeline_status"] = parsed_status
+        else:
+            lead["pipeline_status"] = DEFAULT_PIPELINE_STATUS
+            pipeline_defaulted += 1
+        lead["pipeline_step"] = lead["pipeline_status"]
+        pipeline_status_counts[lead["pipeline_status"]] = pipeline_status_counts.get(lead["pipeline_status"], 0) + 1
         leads.append(lead)
-    return leads, {"duplicates": duplicates, "skipped": skipped, "columns": columns, "added": 0, "total": 0}
+    return leads, {
+        "duplicates": duplicates,
+        "skipped": skipped,
+        "columns": columns,
+        "added": 0,
+        "total": 0,
+        "pipeline_status_counts": pipeline_status_counts,
+        "pipeline_status_defaulted": pipeline_defaulted,
+    }
 
 
 def build_manual_lead(payload, known_phones=()):

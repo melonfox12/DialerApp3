@@ -1,9 +1,15 @@
-"""Configurable CRM pipeline steps (fixed four-column disposition board)."""
+"""CRM pipeline board columns (ten-step job lifecycle via pipeline_status)."""
 
 import json
 import re
 from copy import deepcopy
 
+from shared.pipeline_lifecycle import (
+    DEFAULT_PIPELINE_STATUS,
+    PIPELINE_STATUSES,
+    map_legacy_pipeline_value,
+    pipeline_steps_for_board,
+)
 from shared.vocabulary import (
     PIPELINE_BOOKED_STEP,
     PIPELINE_FOLLOW_UP_STEP,
@@ -81,13 +87,8 @@ def parse_custom_pipeline_steps_json(text):
 
 
 def merge_pipeline_steps(custom_tail):
-    """Full ordered step list: New → No answer → Follow up → Booked."""
-    return [dict(_DEFAULT_BY_KEY[key]) for key in (
-        PIPELINE_NEW_STEP,
-        PIPELINE_NO_ANSWER_STEP,
-        PIPELINE_FOLLOW_UP_STEP,
-        PIPELINE_BOOKED_STEP,
-    )]
+    """Full ordered column list for the pipeline board."""
+    return pipeline_steps_for_board()
 
 
 def resolve_pipeline_steps(account_values):
@@ -97,7 +98,7 @@ def resolve_pipeline_steps(account_values):
 
 def validate_pipeline_tail_payload(steps):
     """Custom pipeline tails are no longer editable."""
-    return None, "Pipeline columns are fixed (New, No answer, Follow up, Booked)."
+    return None, "Pipeline columns are fixed to the ten-step job lifecycle."
 
 
 def migrate_leads_pipeline_keys(leads, old_keys, new_keys, send_info_step, dialed_step):
@@ -120,44 +121,18 @@ def migrate_leads_pipeline_keys(leads, old_keys, new_keys, send_info_step, diale
     new_keys = set(new_keys)
     touched = []
 
-    def map_step(key, status):
-        k = str(key or "").strip()
-        if k in new_keys:
-            return k, False
-        if k in legacy_map:
-            mapped = legacy_map[k]
-            if mapped in new_keys:
-                return mapped, True
-        if not k and status == "new":
-            return PIPELINE_NEW_STEP, False
-        if status == "new":
-            return PIPELINE_NEW_STEP, True
-        if status == "dialed":
-            return no_answer, True
-        if status in ("contact_engaged", "qualified"):
-            return follow_up, True
-        if status == "booked":
-            return PIPELINE_BOOKED_STEP, True
-        return follow_up, bool(k)
-
     for lead in leads:
         changed = False
-        status = str(lead.get("status") or "")
-        ps = str(lead.get("pipeline_step") or "").strip()
-        new_ps, c = map_step(ps, status)
-        if c:
-            lead["pipeline_step"] = new_ps
+        ps = str(lead.get("pipeline_step") or lead.get("pipeline_status") or "").strip()
+        mapped = map_legacy_pipeline_value(ps)
+        current = str(lead.get("pipeline_status") or "").strip()
+        if mapped != current:
+            lead["pipeline_status"] = mapped
+            lead["pipeline_step"] = mapped
             changed = True
-        hist = lead.get("pipeline_history")
-        if isinstance(hist, list):
-            for entry in hist:
-                if not isinstance(entry, dict):
-                    continue
-                sk = str(entry.get("step") or "").strip()
-                nk, c = map_step(sk, status)
-                if c:
-                    entry["step"] = nk
-                    changed = True
+        elif not current:
+            lead["pipeline_status"] = DEFAULT_PIPELINE_STATUS
+            changed = True
         if changed:
             touched.append(lead["id"])
     return touched

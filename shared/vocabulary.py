@@ -2,6 +2,13 @@
 
 import json
 
+from shared.pipeline_lifecycle import (
+    DEFAULT_PIPELINE_STATUS,
+    PIPELINE_STATUSES,
+    SITE_WALK_BOOKED_DISPOSITION,
+    pipeline_steps_for_board,
+)
+
 STATUSES = (
     {"key": "new", "label": "New", "color": "--muted", "className": "neutral"},
     {"key": "agent_use", "label": "Agent use", "color": "--muted", "className": "neutral"},
@@ -114,6 +121,7 @@ NOV5_2026_STATIC_CALLBACK_MIGRATION_FLAG = "nov5_2026_static_callback_v2"
 NOV5_2026_STATIC_CALLBACK_SETTING = "NOV5_2026_STATIC_CALLBACK_DONE"
 
 DISPOSITION_TO_STATUS = {
+    SITE_WALK_BOOKED_DISPOSITION: "booked",
     "booked": "booked",
     "follow_up": "contact_engaged",
     "no_answer": "dialed",
@@ -183,23 +191,17 @@ TREND_DAILY_LIMIT_DAYS = 84
 STAGES = ("idle", "dialing", "ringing", "connected", "wrapup", "paused")
 CALL_STATES = ("creating", "calling agent", "ringing", "live", "cancelled", "ended", "skipped")
 
-# CRM pipeline kanban — four main columns; disqualified/wrong number render in a collapsible section.
-PIPELINE_NEW_STEP = "new"
-PIPELINE_NO_ANSWER_STEP = "no_answer"
-PIPELINE_FOLLOW_UP_STEP = "follow_up"
-PIPELINE_BOOKED_STEP = "booked"
-# Legacy step keys (existing CRM rows) map in the client via effectivePipelineStep.
-PIPELINE_DIALED_STEP = PIPELINE_NO_ANSWER_STEP
+# CRM pipeline kanban — ten lifecycle columns (keys == pipeline_status).
+PIPELINE_NEW_STEP = "lead"
+PIPELINE_NO_ANSWER_STEP = "lead"
+PIPELINE_FOLLOW_UP_STEP = "conversation"
+PIPELINE_BOOKED_STEP = "site_walk"
+PIPELINE_DIALED_STEP = PIPELINE_NEW_STEP
 PIPELINE_SEND_INFO_STEP = PIPELINE_FOLLOW_UP_STEP
 PIPELINE_CRM_STATUS_KEYS = ()
-PIPELINE_STEPS = (
-    {"key": PIPELINE_NEW_STEP, "label": "New", "wait_hours": 0},
-    {"key": PIPELINE_NO_ANSWER_STEP, "label": "No answer", "wait_hours": 0},
-    {"key": PIPELINE_FOLLOW_UP_STEP, "label": "Follow up", "wait_hours": 0},
-    {"key": PIPELINE_BOOKED_STEP, "label": "Booked", "wait_hours": 0},
-)
+PIPELINE_STEPS = tuple(pipeline_steps_for_board())
 PIPELINE_STEP_KEYS = tuple(item["key"] for item in PIPELINE_STEPS)
-PIPELINE_FIRST_STEP = PIPELINE_STEP_KEYS[0]
+PIPELINE_FIRST_STEP = PIPELINE_STEP_KEYS[0] if PIPELINE_STEP_KEYS else DEFAULT_PIPELINE_STATUS
 PIPELINE_WAIT_BY_KEY = {item["key"]: item["wait_hours"] for item in PIPELINE_STEPS}
 
 
@@ -208,18 +210,17 @@ def pipeline_wait_hours(step_key):
 
 
 def pipeline_step_to_status(step_key):
-    """CRM status for a prospect in this pipeline column (keys are stable; labels are UI)."""
+    """CRM dial-pool status is independent of pipeline_status; drag only updates pipeline_status."""
     k = str(step_key or "").strip()
-    if k in (PIPELINE_NEW_STEP, "step_new"):
+    from shared.pipeline_lifecycle import map_legacy_pipeline_value
+
+    k = map_legacy_pipeline_value(k)
+    if k == "lead":
         return "new"
-    if k in (PIPELINE_NO_ANSWER_STEP, "dialed"):
-        return "dialed"
-    if k in (PIPELINE_FOLLOW_UP_STEP, "call_1"):
+    if k in ("conversation", "site_walk", "estimate_quote", "contract_deposit", "schedule_mobilize"):
         return "contact_engaged"
-    if k == PIPELINE_BOOKED_STEP:
+    if k in ("clean", "inspect", "invoice_paid", "follow_up"):
         return "booked"
-    if k == "qualified":
-        return "contact_engaged"
     return "new"
 
 TIMEZONE_NAMES = {
@@ -476,6 +477,9 @@ def browser_vocabulary():
         "timezones": dict(TIMEZONE_NAMES),
         "callbackStatusHours": NO_PICKUP_CALLBACK_HOURS,
         "pipelineSteps": [dict(item) for item in PIPELINE_STEPS],
+        "pipelineStatuses": [dict(item) for item in PIPELINE_STATUSES],
+        "defaultPipelineStatus": DEFAULT_PIPELINE_STATUS,
+        "siteWalkBookedDisposition": SITE_WALK_BOOKED_DISPOSITION,
         "pipelineFirstStep": PIPELINE_FIRST_STEP,
         "pipelineNewStep": PIPELINE_NEW_STEP,
         "pipelineNoAnswerStep": PIPELINE_NO_ANSWER_STEP,

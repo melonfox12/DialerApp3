@@ -409,6 +409,27 @@ export function appendStatusPill(parent, lead) {
   return pill;
 }
 
+export function createPipelineStatusSelect(lead) {
+  const select = document.createElement("select");
+  select.className = "status-select pipeline-status-select";
+  const steps = vocabulary.pipelineStatuses || vocabulary.pipelineSteps || [];
+  const current = String(lead?.pipeline_status || lead?.pipeline_step || vocabulary.defaultPipelineStatus || "lead").trim();
+  select.setAttribute("aria-label", `Pipeline status for ${prospectDisplayName(lead)}`);
+  for (const item of steps) {
+    const option = document.createElement("option");
+    option.value = item.key;
+    option.textContent = item.label;
+    option.selected = item.key === current;
+    select.append(option);
+  }
+  select.addEventListener("change", () => {
+    document.dispatchEvent(new CustomEvent("prospect-pipeline-status", {
+      detail: { lead, pipeline_status: select.value, select },
+    }));
+  });
+  return select;
+}
+
 export function startStatusClock() {
   const tick = () => {
     const now = Date.now();

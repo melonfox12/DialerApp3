@@ -6,11 +6,15 @@ import { errorText, showToast } from "../../_core/notify.js";
 import { render } from "../../core.js";
 import { nextProspectLabel, queueProspect } from "./queue.js";
 
+const vocabulary = JSON.parse(document.getElementById("vocabulary")?.textContent || "{}");
+const SITE_WALK_BOOKED = vocabulary.siteWalkBookedDisposition || "site_walk_booked";
+
 const DISPOSITION_STATUS = {
   follow_up: "contact_engaged",
   no_answer: "dialed",
   disqualified: "closed",
   wrong_number: "closed",
+  [SITE_WALK_BOOKED]: "booked",
   booked: "booked",
 };
 
@@ -22,8 +26,8 @@ const PRIMARY_OUTCOMES = [
 ];
 
 const BOOKED_OUTCOME = {
-  disposition: "booked",
-  label: "Booked",
+  disposition: SITE_WALK_BOOKED,
+  label: "Site Walk Booked",
   className: "outcome-btn outcome-btn-booked outcome-btn-booked-hero",
 };
 
@@ -37,7 +41,7 @@ function buildButton(item, lead) {
     button.dataset.disposition = item.disposition;
     const outcomeStatus = DISPOSITION_STATUS[item.disposition] || "closed";
     button.disabled = !lead || saving || leavesQueueForGood(lead, outcomeStatus);
-    if (item.disposition === "booked" && lead?.status === "booked") button.disabled = true;
+    if (item.disposition === SITE_WALK_BOOKED && lead?.status === "booked") button.disabled = true;
   }
   button.textContent = item.label;
   return button;
@@ -82,8 +86,9 @@ async function saveDisposition(lead, disposition, label) {
   try {
     const result = await postJson(`/api/leads/${encodeURIComponent(lead.id)}/status`, { disposition });
     await applyMutationPayload(result);
-    if (disposition === "no_answer") showToast(`No answer — added to callback list for ${name}`);
-    else if (disposition === "booked") showToast(`${name}: Meeting booked!`);
+    if (result.pipeline_toast) showToast(result.pipeline_toast);
+    else if (disposition === "no_answer") showToast(`No answer — added to callback list for ${name}`);
+    else if (disposition === SITE_WALK_BOOKED) showToast(`${name}: Site walk booked!`);
     else if (disposition === "disqualified") showToast(`${name} marked disqualified`);
     else if (disposition === "wrong_number") showToast(`${name} tagged wrong number`);
     else showToast(`${name}: ${label}`);

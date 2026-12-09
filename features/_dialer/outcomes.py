@@ -49,6 +49,7 @@ def end_call_with_status(state, lead_id, status, scheduled_until=None, dispositi
     if previous is None:
         raise KeyError("Prospect not found")
     on_call = _on_a_call(state, lead_id)
+    pipeline_toast = None
     if status == "booked":
         lead = _set_booked(state, lead_id, disposition=disposition)
     elif status == "dialed":
@@ -74,10 +75,19 @@ def end_call_with_status(state, lead_id, status, scheduled_until=None, dispositi
     usage_events.record(state, "disposition", {"lead_id": lead_id, "status": status})
     with state.lock:
         state.last_event = f"{name} marked {status}"
+    if disposition:
+        with state.lock:
+            taggable = dict(state.taggable_call) if state.taggable_call else None
+        lead, pipeline_toast = state.crm.apply_pipeline_for_disposition(
+            lead_id, disposition, call=taggable,
+        )
     if should_fill:
         slots.fill_slots(state)
     elif should_advance:
         timing._schedule_advance(state)
+    if pipeline_toast:
+        with state.lock:
+            state.last_pipeline_toast = pipeline_toast
     return lead
 
 def _set_booked(state, lead_id, scheduled_until=None, disposition=None):
@@ -179,9 +189,19 @@ def update_status(state, lead_id, status=None, scheduled_until=None, disposition
         lead = _set_booked(state, lead_id, scheduled_until, disposition=disposition)
     else:
         lead = state.crm.set_status(lead_id, status, scheduled_until, disposition=disposition)
+    pipeline_toast = None
+    if disposition:
+        with state.lock:
+            taggable = dict(state.taggable_call) if state.taggable_call else None
+        lead, pipeline_toast = state.crm.apply_pipeline_for_disposition(
+            lead_id, disposition, call=taggable,
+        )
     if crm_only:
         with state.lock:
             state.queue_anchor_id = lead_id
         name = display_name(lead)
         state.record_activity(f"CRM status for {name} set to {status}", "web")
+    if pipeline_toast:
+        with state.lock:
+            state.last_pipeline_toast = pipeline_toast
     return lead

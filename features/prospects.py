@@ -32,6 +32,13 @@ from shared.pipeline_config import (
     parse_custom_pipeline_steps_json,
     validate_pipeline_tail_payload,
 )
+from shared.pipeline_lifecycle import (
+    DEFAULT_PIPELINE_STATUS,
+    PIPELINE_STATUS_KEYS,
+    can_set_pipeline_status,
+    normalize_disposition_key,
+)
+from features import pipeline_rules
 from shared.dial_policy import agent_reservation_blocks_other_apps, clear_agent_reservation_fields
 from shared.vocabulary import (
     AGENT_RESERVED_ID_FIELD,
@@ -297,10 +304,10 @@ class ProspectStore:
         return lead
 
     def _stamp_call_disposition(self, lead, disposition):
-        text = str(disposition or "").strip()
+        text = normalize_disposition_key(disposition)
         if not text:
             return
-        if text in DISPOSITION_TO_STATUS:
+        if text in DISPOSITION_TO_STATUS or text == normalize_disposition_key("booked"):
             lead[LAST_CALL_DISPOSITION_FIELD] = text
 
     def _pipeline_step_for_status(self, status):
@@ -339,36 +346,51 @@ class ProspectStore:
             self.backend.save_locked(lead)
             return dict(lead)
 
-    def set_pipeline_step(self, lead_id, step):
-        step = str(step or "").strip()
-        if step not in self._pipeline_step_keys:
-            raise ValueError("Unknown pipeline step.")
+    def set_pipeline_status(self, lead_id, pipeline_status):
+        status = str(pipeline_status or "").strip()
+        if status not in PIPELINE_STATUS_KEYS:
+            raise ValueError("Unknown pipeline status.")
         with self.lock:
             leads = self.backend.leads_locked()
             self.backend.expire_locked(leads)
             lead = _copy_of(leads, lead_id)
-            if canonical_status(lead.get("status")) not in PIPELINE_FOLLOW_STATUSES:
-                raise ValueError("This prospect status cannot be moved on the pipeline board.")
-            previous = str(lead.get("pipeline_step") or "").strip()
-            entered_at = utc_now().isoformat()
-            if previous != step:
+            if lead.get("status") == "closed":
+                raise ValueError("Closed prospects are not on the pipeline board.")
+            current = str(lead.get("pipeline_status") or DEFAULT_PIPELINE_STATUS).strip()
+            if not can_set_pipeline_status(current, status):
+                raise ValueError("Pipeline status cannot move backward.")
+            changed_at = utc_now().isoformat()
+            if current != status:
                 lead.setdefault("pipeline_history", []).append({
-                    "step": step,
-                    "entered_at": entered_at,
+                    "step": status,
+                    "entered_at": changed_at,
                 })
-            lead["pipeline_step"] = step
-            lead["pipeline_step_entered_at"] = entered_at
-            desired = pipeline_step_to_status(step)
-            if canonical_status(lead.get("status")) != desired:
-                prev_s = canonical_status(lead.get("status"))
-                lead.setdefault("status_history", []).append({
-                    "from_status": prev_s,
-                    "to_status": desired,
-                    "changed_at": entered_at,
-                })
-                lead["status"] = desired
+            lead["pipeline_status"] = status
+            lead["pipeline_status_updated_at"] = changed_at
+            lead["pipeline_step"] = status
+            lead["pipeline_step_entered_at"] = changed_at
             self.backend.save_locked(lead)
             return dict(lead)
+
+    def set_pipeline_step(self, lead_id, step):
+        return self.set_pipeline_status(lead_id, step)
+
+    def apply_pipeline_for_disposition(self, lead_id, disposition, *, call=None, call_log_entry=None):
+        with self.lock:
+            leads = self.backend.leads_locked()
+            lead = _copy_of(leads, lead_id)
+            before = lead.get("pipeline_status")
+            pipeline_rules.apply_pipeline_rules_for_call(
+                lead, call, disposition, call_log_entry=call_log_entry,
+            )
+            toast = None
+            if lead.get("pipeline_status") != before:
+                lead["pipeline_step"] = lead["pipeline_status"]
+                lead["pipeline_step_entered_at"] = lead.get("pipeline_status_updated_at")
+                self.backend.save_locked(lead)
+                toast = pipeline_rules.pipeline_status_display(lead["pipeline_status"])
+                toast = f"Moved to {toast}"
+            return dict(lead), toast
 
     def add_csv(self, data):
         return self.backend.add_csv(data)
@@ -407,6 +429,9 @@ class ProspectStore:
                     "changed_at": changed_at,
                 })
             lead["status"] = status
+            if not str(lead.get("pipeline_status") or "").strip():
+                lead["pipeline_status"] = DEFAULT_PIPELINE_STATUS
+                lead["pipeline_step"] = DEFAULT_PIPELINE_STATUS
             if disposition:
                 self._stamp_call_disposition(lead, disposition)
             if status == AGENT_USE_STATUS:

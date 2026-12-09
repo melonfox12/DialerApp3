@@ -35,7 +35,20 @@ export async function importCsv(file) {
       duplicates ? `${duplicates} duplicate${duplicates === 1 ? "" : "s"} skipped` : "",
       skipped ? `${skipped} row${skipped === 1 ? "" : "s"} without a phone skipped` : "",
     ].filter(Boolean).join(" · ");
-    showToast(`${added} prospect${added === 1 ? "" : "s"} added${extra ? ` · ${extra}` : ""}`);
+    const counts = imported.pipeline_status_counts || {};
+    const pipelineParts = Object.keys(counts)
+      .sort()
+      .map((key) => `${counts[key]} ${key.replace(/_/g, " ")}`);
+    const defaulted = imported.pipeline_status_defaulted || 0;
+    if (pipelineParts.length || defaulted) {
+      const summary = [
+        pipelineParts.length ? `Pipeline: ${pipelineParts.join(", ")}` : "",
+        defaulted ? `${defaulted} defaulted to Lead` : "",
+      ].filter(Boolean).join(" · ");
+      showToast(`${added} prospect${added === 1 ? "" : "s"} added · ${summary}${extra ? ` · ${extra}` : ""}`);
+    } else {
+      showToast(`${added} prospect${added === 1 ? "" : "s"} added${extra ? ` · ${extra}` : ""}`);
+    }
   } catch (error) {
     console.error("CSV import failed:", error);
     showToast(error?.message || "Import failed. Check the console for details.", true);

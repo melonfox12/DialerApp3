@@ -67,6 +67,8 @@ PROSPECT_DB_COLUMNS = (
     "call_log",
     "pipeline_step",
     "pipeline_step_entered_at",
+    "pipeline_status",
+    "pipeline_status_updated_at",
     "pipeline_history",
     "status_history",
     "booked_at",
@@ -118,6 +120,8 @@ WORKFLOW_KEYS = (
     "call_log",
     "pipeline_step",
     "pipeline_step_entered_at",
+    "pipeline_status",
+    "pipeline_status_updated_at",
     "pipeline_history",
     "status_history",
     "booked_at",
@@ -152,6 +156,8 @@ CAMEL_BY_SNAKE = {
     "call_log": "callLog",
     "pipeline_step": "pipelineStep",
     "pipeline_step_entered_at": "pipelineStepEnteredAt",
+    "pipeline_status": "pipelineStatus",
+    "pipeline_status_updated_at": "pipelineStatusUpdatedAt",
     "pipeline_history": "pipelineHistory",
     "status_history": "statusHistory",
     "booked_at": "bookedAt",
@@ -303,6 +309,19 @@ def row_from_db(record: dict) -> dict:
     for key in ("transcript", "call_log", "pipeline_history", "status_history"):
         if lead.get(key) is None:
             lead[key] = []
+    from shared.pipeline_lifecycle import DEFAULT_PIPELINE_STATUS, map_legacy_pipeline_value
+
+    raw_ps = str(lead.get("pipeline_status") or lead.get("pipeline_step") or "").strip()
+    lead["pipeline_status"] = map_legacy_pipeline_value(raw_ps) if raw_ps else DEFAULT_PIPELINE_STATUS
+    lead["pipeline_step"] = lead["pipeline_status"]
+    from shared.pipeline_lifecycle import SITE_WALK_BOOKED_DISPOSITION
+
+    for entry in lead.get("call_log") or []:
+        if isinstance(entry, dict) and str(entry.get("outcome") or "") == "booked":
+            entry["outcome"] = SITE_WALK_BOOKED_DISPOSITION
+    disp_field = lead.get("last_call_disposition")
+    if str(disp_field or "") == "booked":
+        lead["last_call_disposition"] = SITE_WALK_BOOKED_DISPOSITION
     lead["days_since_signal"] = days_since_signal(lead)
     return lead
 

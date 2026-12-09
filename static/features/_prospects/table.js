@@ -3,7 +3,7 @@ import { selectedLeadIds, selection } from "./selection.js";
 import { byId, setText } from "../../_core/format.js";
 import { setDashboardTab } from "../../core.js";
 import { appendLeadRows } from "./rows.js";
-import { LEAD_COLUMNS, TRAILING_COLUMNS, crmTableSignature, currentColumnSort, filteredLeads, setColumnSort, syncStateFilter, toggleColumnSort } from "./query.js";
+import { LEAD_COLUMNS, TRAILING_COLUMNS, crmTableSignature, currentColumnSort, filteredLeads, setColumnSort, syncPipelineStatusFilter, syncStateFilter, toggleColumnSort } from "./query.js";
 
 let lastCrmTableSignature = null;
 
@@ -131,6 +131,7 @@ function fieldEditorFocused() {
 }
 
 export function renderTable() {
+  syncPipelineStatusFilter();
   syncStateFilter();
   lastCrmTableSignature = crmTableSignature();
   const head = byId("tableHead");

@@ -12,6 +12,7 @@ export const LEAD_COLUMNS = [
   { label: "Signal", key: "signal", kind: "text" },
   { label: "Days since signal", key: "days_since_signal", kind: "number" },
   { label: "Call status", key: "status", kind: "text" },
+  { label: "Pipeline", key: "pipeline_status", kind: "pipeline" },
 ];
 
 export const TRAILING_COLUMNS = [
@@ -48,6 +49,28 @@ export function importedColumns() {
   return [];
 }
 
+export function syncPipelineStatusFilter() {
+  const select = byId("pipelineStatusFilter");
+  if (!select) return;
+  const steps = vocabulary.pipelineStatuses || vocabulary.pipelineSteps || [];
+  const current = select.value;
+  const wanted = ["all", ...steps.map((item) => item.key)];
+  const existing = [...select.options].map((option) => option.value);
+  if (existing.join("\0") === wanted.join("\0")) return;
+  select.replaceChildren();
+  const all = document.createElement("option");
+  all.value = "all";
+  all.textContent = "All pipeline steps";
+  select.append(all);
+  for (const step of steps) {
+    const option = document.createElement("option");
+    option.value = step.key;
+    option.textContent = step.label;
+    select.append(option);
+  }
+  select.value = wanted.includes(current) ? current : "all";
+}
+
 export function syncStateFilter() {
   const select = byId("stateFilter");
   if (!select) return;
@@ -76,9 +99,12 @@ export function syncStateFilter() {
 export function filteredLeads() {
   const query = byId("searchInput").value.trim().toLocaleLowerCase();
   const filter = byId("statusFilter").value;
+  const pipelineFilter = byId("pipelineStatusFilter")?.value || "all";
   const stateFilter = (byId("stateFilter")?.value || "").trim().toUpperCase();
   const leads = state.leads.filter((lead) => {
     if (filter !== "all" && lead.status !== filter) return false;
+    const ps = String(lead.pipeline_status || lead.pipeline_step || "lead").trim();
+    if (pipelineFilter !== "all" && ps !== pipelineFilter) return false;
     if (stateFilter && locationText(lead, "state").trim().toUpperCase() !== stateFilter) return false;
     if (!query) return true;
     const values = [
@@ -127,6 +153,7 @@ export function crmTableSignature() {
 }
 
 function columnKind(key) {
+  if (key === "pipeline_status") return "pipeline";
   const column = [...LEAD_COLUMNS, ...TRAILING_COLUMNS].find((item) => item.key === key);
   return column?.kind || "text";
 }
@@ -151,8 +178,17 @@ function compareLeads(left, right) {
   return compared ? compared * direction : tieBreak(left, right);
 }
 
+const vocabulary = JSON.parse(document.getElementById("vocabulary")?.textContent || "{}");
+const PIPELINE_ORDER = Object.fromEntries(
+  (vocabulary.pipelineStatuses || vocabulary.pipelineSteps || []).map((item, index) => [item.key, item.order ?? index + 1]),
+);
+
 function sortValue(lead) {
   const key = columnSort.key;
+  if (columnSort.kind === "pipeline") {
+    const ps = String(lead.pipeline_status || lead.pipeline_step || "lead").trim();
+    return PIPELINE_ORDER[ps] ?? 99;
+  }
   if (columnSort.kind === "number") {
     if (key === "transcript") return lead.transcript?.length || 0;
     return numberOrNull(lead[key]);
