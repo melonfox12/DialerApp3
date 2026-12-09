@@ -187,6 +187,7 @@ class Part3:
         dialer.conference = "crm-test"
         dialer.settings = {"TWILIO_ACCOUNT_SID": "ACexample", "TWILIO_AUTH_TOKEN": "token"}
         dialer.running = True
+        dialer.parallel_dial_lines = 3
         dialer.session = new_session()
         return crm, dialer
 
@@ -235,10 +236,11 @@ class Part3:
             move_back(1)
             self.assertEqual(crm.snapshot()[1]["status"], "dialed")
             self.assertEqual([lead["id"] for lead in calls._pool_leads(dialer)], [])
-            move_back(2)
+            move_back(NO_PICKUP_CALLBACK_HOURS)
             expired = crm.snapshot()[1]
             self.assertEqual(expired["status"], "dialed")
             self.assertIsNone(expired["scheduled_until"])
+            dialer.set_pool_filters(pool_status="callbacks")
             self.assertEqual([lead["id"] for lead in calls._pool_leads(dialer)], ["prospect-1"])
             if dialer.advance_timer:
                 dialer.advance_timer.cancel()
@@ -372,11 +374,19 @@ class Part3:
             return {"call_log": [{"id": "x", "started_at": (now - ago).isoformat(), "answered_by": answered_by}]}
 
         self.assertTrue(calls._dialed_recently(lead("no_answer", timedelta(hours=1)), now))
-        self.assertFalse(calls._dialed_recently(lead("no_answer", timedelta(hours=3)), now))
+        from shared.vocabulary import NO_ANSWER_COOLDOWN_HOURS
+
+        self.assertFalse(
+            calls._dialed_recently(lead("no_answer", timedelta(hours=NO_ANSWER_COOLDOWN_HOURS + 1)), now),
+        )
         self.assertTrue(calls._dialed_recently(lead("voicemail", timedelta(hours=1)), now))
-        self.assertFalse(calls._dialed_recently(lead("voicemail", timedelta(hours=3)), now))
+        self.assertFalse(
+            calls._dialed_recently(lead("voicemail", timedelta(hours=NO_ANSWER_COOLDOWN_HOURS + 1)), now),
+        )
         self.assertTrue(calls._dialed_recently(lead("race_lost", timedelta(hours=1)), now))
-        self.assertFalse(calls._dialed_recently(lead("race_lost", timedelta(hours=3)), now))
+        self.assertFalse(
+            calls._dialed_recently(lead("race_lost", timedelta(hours=NO_ANSWER_COOLDOWN_HOURS + 1)), now),
+        )
         self.assertTrue(calls._dialed_recently(lead("unknown", timedelta(hours=5)), now))
         self.assertTrue(calls._dialed_recently(lead("", timedelta(hours=1)), now))
         self.assertFalse(calls._dialed_recently(lead("unknown", timedelta(hours=13)), now))

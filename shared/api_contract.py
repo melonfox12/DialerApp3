@@ -10,6 +10,8 @@ from typing import TypedDict
 
 DIALER_STATE_KEYS = (
     "active_call_started_at",
+    "active_dial_line",
+    "active_dialed_phone",
     "active_lead",
     "active_lead_id",
     "activity_log",
@@ -36,6 +38,8 @@ DIALER_STATE_KEYS = (
     "pipeline_revision",
     "pipeline_steps",
     "manual_lead_id",
+    "next_dial_line",
+    "next_dial_phone",
     "next_lead",
     "paused",
     "pending_outcome",
@@ -95,6 +99,7 @@ DIALER_SETTINGS_KEYS = (
 SETTINGS_VIEW_KEYS = (
     "account_email",
     "account_sid",
+    "activity_export_timezone",
     "ai_bridge_app_url",
     "ai_bridge_embedded",
     "ai_bridge_secret",
@@ -109,9 +114,11 @@ SETTINGS_VIEW_KEYS = (
     "break_nudge_minutes",
     "calling_end_hour",
     "calling_start_hour",
+    "can_edit_credentials",
     "cartesia_api_key",
     "cartesia_voice_id",
     "conversation_threshold",
+    "credentials_managed_by_org",
     "daily_conversation_goal",
     "daily_goal_anchor",
     "daily_goal_minutes",
@@ -147,7 +154,17 @@ SESSION_STATS_KEYS = (
     "best_streak",
 )
 
-IN_FLIGHT_KEYS = ("answered_by", "caller_id", "lead", "lead_id", "name", "slot_index", "state")
+IN_FLIGHT_KEYS = (
+    "answered_by",
+    "caller_id",
+    "dial_line",
+    "dialed_phone",
+    "lead",
+    "lead_id",
+    "name",
+    "slot_index",
+    "state",
+)
 
 LIVE_TRANSCRIPT_KEYS = ("answered_by", "lead_id", "lines", "partials", "transcribing")
 

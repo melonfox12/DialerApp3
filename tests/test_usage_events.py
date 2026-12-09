@@ -10,7 +10,8 @@ class UsageEventsTests(unittest.TestCase):
         dialer = MagicMock()
         dialer.account_user_id = "u1"
         dialer.org_membership = {"org_id": "o1"}
-        dialer.crm = MagicMock(client=None)
+        backend = MagicMock(client=None)
+        dialer.crm = MagicMock(backend=backend)
         with patch.object(usage_events.org_storage, "insert_usage_event") as insert:
             usage_events.record(dialer, "session_start", {})
             insert.assert_not_called()
@@ -20,7 +21,8 @@ class UsageEventsTests(unittest.TestCase):
         dialer.account_user_id = "u1"
         dialer.org_membership = {"org_id": "o1"}
         client = MagicMock()
-        dialer.crm = MagicMock(client=client)
+        backend = MagicMock(client=client)
+        dialer.crm = MagicMock(backend=backend)
         with patch.object(usage_events.org_storage, "insert_usage_event") as insert:
             usage_events.record(dialer, "session_start", {"queue_total": 3})
             insert.assert_called_once_with(client, "o1", "u1", "session_start", {"queue_total": 3})

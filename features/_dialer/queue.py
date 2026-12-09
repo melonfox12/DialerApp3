@@ -158,9 +158,11 @@ def set_pool_filters(state, timezone=None, pool_status=None, business_type=None)
         if timezone is not None:
             state.selected_timezone = str(timezone or "").strip() or None
         if pool_status is not None:
-            parsed = canonical_status(pool_status)
+            from shared.dial_policy import resolve_pool_status
+
+            parsed = resolve_pool_status(pool_status)
             if parsed not in DIAL_POOL_STATUSES:
-                raise ValueError("Dial pool status must be New or Send info.")
+                raise ValueError("Dial pool status must be New or Callbacks.")
             state.dial_pool_status = parsed
         if business_type is not None:
             state.selected_business_type = resolve_dial_business_type(business_type)
@@ -475,6 +477,17 @@ def remember_open_skips(state):
         if _has_dial_record(lead.get("call_log") or [], due):
             continue
         remember_skip(state, lead["id"], due - calls.NO_PICKUP_CALLBACK)
+
+def maybe_schedule_no_pickup_callback(state, lead_id):
+    """During an active dial session, move still-New prospects into timed callback after a no-pickup."""
+    lead_id = str(lead_id or "").strip()
+    if not lead_id or not state.running or state.paused:
+        return
+    lead = next((item for item in state.crm.snapshot() if item["id"] == lead_id), None)
+    if lead is None or canonical_status(lead.get("status")) != "new":
+        return
+    schedule_callback(state, lead_id, log_skip=False, disposition="no_answer")
+
 
 def schedule_callback(state, lead_id, scheduled_until=None, log_skip=True, disposition=None):
     """Set a no-answer callback (2 hours by default). log_skip adds the dial-list entry for it."""

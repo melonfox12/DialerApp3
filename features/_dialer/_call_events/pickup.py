@@ -30,6 +30,7 @@ def _drop_line(state, call, answered_by):
     if lead_id:
         try:
             state.crm.append_call_log(lead_id, calls._dial_record(call, 0, answered_by), call["token"])
+            queue.maybe_schedule_no_pickup_callback(state, lead_id)
             queue.maybe_enforce_dial_caps(state)
         except (KeyError, ValueError, OSError) as exc:
             state.record_activity(f"Could not log the call for {_name(call)}: {exc}", "error")

@@ -51,6 +51,9 @@ import {
   formatDueLabel,
   sortPipelineCards,
 } from "./card-next-action.js";
+import { mountPipelineActionRow } from "./pipeline-actions-ui.js";
+import { pipelineDragNeedsPicker, promptPipelineDragFields } from "./pipeline-drag-picker.js";
+import { openLeadDetail } from "../_prospects/lead-detail.js";
 
 let draggedLeadId = null;
 let lastPipelineBoardSignature = null;
@@ -407,6 +410,10 @@ function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen)
   title.setAttribute("role", "button");
   title.addEventListener("click", (event) => {
     event.stopPropagation();
+    openLeadDetail(freshLead());
+  });
+  title.addEventListener("dblclick", (event) => {
+    event.stopPropagation();
     openProspectInTable(lead);
   });
   title.addEventListener("keydown", (event) => {
@@ -603,7 +610,12 @@ function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen)
 
   const touchesDetails = buildMarketingTouchesSection(lead, freshLead, touchesOpen);
 
-  inner.append(body, timer, entered, transcriptDetails, notesDetails, touchesDetails);
+  const actionsHost = document.createElement("div");
+  actionsHost.className = "pipeline-card-actions-host";
+  mountPipelineActionRow(freshLead(), actionsHost);
+  stopCardBubble(actionsHost);
+
+  inner.append(body, actionsHost, timer, entered, transcriptDetails, notesDetails, touchesDetails);
   expand.append(summaryRow, inner);
   card.append(expand);
   stopCardBubble(expand);
@@ -664,7 +676,13 @@ function bindColumnDrop(column, stepKey) {
     const fromStep = effectivePipelineStep(lead);
     column.classList.add("is-saving");
     try {
-      const result = await postJson(`/api/leads/${encodeURIComponent(leadId)}/pipeline`, { step: stepKey });
+      let extra = {};
+      if (pipelineDragNeedsPicker(stepKey)) {
+        const picked = await promptPipelineDragFields(stepKey);
+        if (picked === null) return;
+        extra = picked;
+      }
+      const result = await postJson(`/api/leads/${encodeURIComponent(leadId)}/pipeline`, { step: stepKey, ...extra });
       await applyMutationPayload(result);
       render();
       const label = pipelineStepsNow().find((item) => item.key === stepKey)?.label || stepKey;

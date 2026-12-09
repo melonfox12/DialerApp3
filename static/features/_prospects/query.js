@@ -13,6 +13,8 @@ export const LEAD_COLUMNS = [
   { label: "Days since signal", key: "days_since_signal", kind: "number" },
   { label: "Call status", key: "status", kind: "text" },
   { label: "Pipeline", key: "pipeline_status", kind: "pipeline" },
+  { label: "Archive", key: "archive_label", kind: "text" },
+  { label: "Lost reason", key: "lost_reason", kind: "text" },
 ];
 
 export const TRAILING_COLUMNS = [
@@ -101,7 +103,9 @@ export function filteredLeads() {
   const filter = byId("statusFilter").value;
   const pipelineFilter = byId("pipelineStatusFilter")?.value || "all";
   const stateFilter = (byId("stateFilter")?.value || "").trim().toUpperCase();
+  const showArchived = byId("showArchivedFilter")?.checked;
   const leads = state.leads.filter((lead) => {
+    if (!showArchived && lead.archived_at) return false;
     if (filter !== "all" && lead.status !== filter) return false;
     const ps = String(lead.pipeline_status || "lead").trim();
     if (pipelineFilter !== "all" && ps !== pipelineFilter) return false;

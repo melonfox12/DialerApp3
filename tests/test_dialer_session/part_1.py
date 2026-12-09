@@ -36,7 +36,7 @@ class Part1:
         expected = {
             "site_walk_booked": "booked",
             "booked": "booked",
-            "follow_up": "contact_engaged",
+            "follow_up": "dialed",
             "no_answer": "dialed",
             "disqualified": "closed",
             "wrong_number": "closed",

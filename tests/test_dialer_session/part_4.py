@@ -30,6 +30,7 @@ class Part4:
                 for index in range(5)
             ]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.agent_ready = True
             dialer.callers = ["+15551110001", "+15551110002", "+15551110003"]
@@ -62,6 +63,7 @@ class Part4:
                 })
             crm.leads = leads
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.agent_ready = True
             dialer.callers = ["+15551110001", "+15551110002", "+15551110003"]
@@ -116,6 +118,7 @@ class Part4:
                 })
             crm.leads = leads
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.agent_ready = True
             dialer.session = new_session()
@@ -134,7 +137,7 @@ class Part4:
             self.assertIs(dialer.active, launched[0])
             winner_id = launched[0]["lead_id"]
             kept = next(lead for lead in crm.snapshot() if lead["id"] == winner_id)
-            self.assertEqual(kept["status"], "dialed")
+            self.assertEqual(kept["status"], "new")
             for lead in crm.snapshot():
                 if lead["id"] == winner_id:
                     continue
@@ -161,6 +164,7 @@ class Part4:
                 "scheduled_until": None, "transcript": [], "fields": {},
             }]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.agent_ready = True
             dialer.callers = ["+15551110001"]
@@ -196,6 +200,7 @@ class Part4:
                 "scheduled_until": None, "transcript": [], "fields": {},
             }]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.agent_ready = True
             dialer.callers = ["+15551110001"]
@@ -241,6 +246,7 @@ class Part4:
             }
             crm.leads = [auto, chosen, blocked]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.agent_ready = True
             dialer.callers = ["+15551110001"]
@@ -291,6 +297,7 @@ class Part4:
             }
             crm.leads = [chosen]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.paused = True
             dialer.agent_ready = True
@@ -323,6 +330,7 @@ class Part4:
             }
             crm.leads = [first, second]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.pass_next(first["id"])
             dialer.running = True
             dialer.agent_ready = True
@@ -353,6 +361,7 @@ class Part4:
             }
             crm.leads = [first, second]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.callers = ["+15551110001", "+15551110002"]
             dialer.settings = {
@@ -417,6 +426,7 @@ class Part4:
             }
             crm.leads = [recent, older, fresh]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.session = new_session()
             self.assertEqual([lead["id"] for lead in dialer.public_state()["pool"]], ["older", "fresh"])
 
@@ -447,6 +457,7 @@ class Part4:
             }
             crm.leads = [new_lead, callback_lead]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.session = new_session()
             self.assertEqual([lead["id"] for lead in dialer.public_state()["pool"]], ["new-1"])
             dialer.set_pool_filters(pool_status="callbacks")
@@ -463,6 +474,7 @@ class Part4:
             }
             crm.leads = [lead]
             dialer = Dialer(crm, str(Path(directory) / ".env"))
+            dialer.parallel_dial_lines = 3
             dialer.running = True
             dialer.agent_ready = True
             dialer.session = new_session()

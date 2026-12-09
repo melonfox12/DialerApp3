@@ -256,8 +256,9 @@ def CallerIdQueueStore(*, client=None, crm_path=None):
 def sync_dialer_caller_pool(state, *, bootstrap=False):
     store = getattr(state, "caller_id_queue_store", None)
     if not store:
-        state.callers = list(DEFAULT_CALLER_ID_POOL)
-        return state.callers
+        if not getattr(state, "callers", None):
+            state.callers = list(DEFAULT_CALLER_ID_POOL)
+        return list(state.callers)
     scope = queue_scope_id(state)
     try:
         if bootstrap or not getattr(state, "_caller_queue_ready", False):

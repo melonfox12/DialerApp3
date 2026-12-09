@@ -211,8 +211,22 @@ def apply_static_callback_status(lead, changed_at=None):
 
 
 def apply_total_dials_callback_status(lead, entry=None, now=None):
-    """No automatic callback — only an explicit No answer disposition enters the callback list."""
-    return False
+    """Skip rows enter the timed callback list; other dial-log rows do not change CRM status here."""
+    moment = (now or utc_now()).replace(microsecond=0)
+    status = canonical_status(lead.get("status"))
+    if status in NEVER_DIAL_STATUSES or status in TOTAL_DIALS_PRESERVED_STATUSES:
+        return False
+    if entry is None or str(entry.get("answered_by") or "") != "skipped":
+        return False
+    if status == "dialed":
+        due = callback_due(lead)
+        if due is not None and due > moment:
+            return False
+    if status not in ("new", "dialed"):
+        return False
+    lead["status"] = "dialed"
+    lead["scheduled_until"] = (moment + NO_PICKUP_CALLBACK).isoformat()
+    return True
 
 
 def dial_cap_reached(lead):

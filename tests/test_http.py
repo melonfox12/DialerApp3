@@ -211,7 +211,18 @@ class HttpContractTests(unittest.TestCase):
         payload = json.loads(raw.decode("utf-8"))
         self.assertEqual(status, 200)
         self.assert_keys(payload, ("import", "state"))
-        self.assert_keys(payload["import"], ("added", "columns", "duplicates", "skipped", "total"))
+        self.assert_keys(
+            payload["import"],
+            (
+                "added",
+                "columns",
+                "duplicates",
+                "pipeline_status_counts",
+                "pipeline_status_defaulted",
+                "skipped",
+                "total",
+            ),
+        )
         self.assert_keys(payload["state"], STATE_KEYS)
 
         status, payload, _type = self.json_request("POST", "/api/settings", {
@@ -453,6 +464,8 @@ EXPECTED_ROUTES = {
     ("POST", "/api/leads"),
     ("POST", "/api/leads/{id}/fields"),
     ("POST", "/api/leads/{id}/pipeline"),
+    ("POST", "/api/leads/{id}/pipeline-action"),
+    ("GET", "/api/leads/{id}/walk-history"),
     ("POST", "/api/import"),
     ("POST", "/api/pipeline/settings"),
     ("GET", "/api/export.csv"),

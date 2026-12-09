@@ -29,6 +29,10 @@ export async function reloadApp(page: Page): Promise<void> {
   await expect(page.locator('.app-shell')).toBeVisible({ timeout: 30_000 });
 }
 
+export function futureIso(hoursAhead = 24): string {
+  return new Date(Date.now() + hoursAhead * 3_600_000).toISOString();
+}
+
 export function uniquePhone(): string {
   const tail = `${Date.now()}${Math.floor(Math.random() * 1e6)}`.replace(/\D/g, '').slice(-7);
   return `+1202${tail.padStart(7, '0').slice(0, 7)}`;
@@ -63,8 +67,14 @@ export async function postDisposition(
   disposition: string,
   scheduled_until?: string,
 ): Promise<void> {
-  const data: Record<string, string> = { disposition };
-  if (scheduled_until) data.scheduled_until = scheduled_until;
+  const normalized = disposition === 'follow_up' ? 'callback' : disposition;
+  const data: Record<string, string> = { disposition: normalized };
+  const needsSchedule = ['callback', 'site_walk_booked', 'booked'].includes(normalized);
+  if (scheduled_until) {
+    data.scheduled_until = scheduled_until;
+  } else if (needsSchedule) {
+    data.scheduled_until = futureIso(normalized === 'callback' ? 4 : 24);
+  }
   const response = await request.post(`/api/leads/${encodeURIComponent(leadId)}/status`, {
     data,
   });
@@ -80,6 +90,30 @@ export async function postCrmStatus(
     data: { status, crm_only: true },
   });
   expect(response.ok(), `crm status ${status} failed: ${response.status()}`).toBeTruthy();
+}
+
+/** Pin a prospect at the front of the dial pool (queue anchor) for disposition UI tests. */
+export async function pinQueueProspect(request: APIRequestContext, leadId: string): Promise<void> {
+  await postCrmStatus(request, leadId, 'new');
+}
+
+export async function waitForNextLeadId(
+  request: APIRequestContext,
+  leadId: string,
+  timeoutMs = 10_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const response = await request.get('/api/live');
+    if (response.ok()) {
+      const payload = (await response.json()) as { next_lead?: { id?: string } };
+      if (payload.next_lead?.id === leadId) {
+        return;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(`Timed out waiting for next_lead ${leadId}`);
 }
 
 export async function fetchAuditForLead(

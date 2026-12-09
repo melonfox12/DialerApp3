@@ -158,7 +158,9 @@ class DialPolicyTests(unittest.TestCase):
         row = lead(status="closed", call_log=[{"id": "d1", "started_at": "2026-01-01T12:00:00+00:00"}])
         self.assertEqual(repair_dial_status_for_lead(row), "new")
 
-    def test_no_pickup_stays_out_of_pool_for_two_hours(self):
+    def test_no_pickup_stays_out_of_pool_for_four_hours(self):
+        from shared.vocabulary import NO_ANSWER_COOLDOWN_HOURS
+
         now = utc_now()
         row = lead(call_log=[{
             "id": "d1",
@@ -166,7 +168,7 @@ class DialPolicyTests(unittest.TestCase):
             "answered_by": "no_answer",
         }])
         self.assertTrue(dialed_recently(row, now))
-        row["call_log"][0]["started_at"] = (now - timedelta(hours=3)).isoformat()
+        row["call_log"][0]["started_at"] = (now - timedelta(hours=NO_ANSWER_COOLDOWN_HOURS + 1)).isoformat()
         self.assertFalse(dialed_recently(row, now))
 
     def test_in_progress_dial_uses_two_hour_retry_window(self):

@@ -6,6 +6,7 @@ from datetime import date
 from shared.pipeline_lifecycle import (
     DEFAULT_PIPELINE_STATUS,
     PIPELINE_STATUSES,
+    QUOTE_LOST_REASONS,
     SITE_WALK_BOOKED_DISPOSITION,
     pipeline_steps_for_board,
 )
@@ -482,6 +483,7 @@ def browser_vocabulary():
         "callbackStatusHours": NO_PICKUP_CALLBACK_HOURS,
         "pipelineSteps": [dict(item) for item in PIPELINE_STEPS],
         "pipelineStatuses": [dict(item) for item in PIPELINE_STATUSES],
+        "quoteLostReasons": list(QUOTE_LOST_REASONS),
         "defaultPipelineStatus": DEFAULT_PIPELINE_STATUS,
         "siteWalkBookedDisposition": SITE_WALK_BOOKED_DISPOSITION,
         "pipelineFirstStep": PIPELINE_FIRST_STEP,

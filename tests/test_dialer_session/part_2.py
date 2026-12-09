@@ -61,7 +61,7 @@ class Part2:
 
     def test_every_status_button_ends_the_call_and_sets_the_status_everywhere(self):
         expected = {
-            "dialed": "call_back",
+            "dialed": "callback",
             "contact_engaged": "send_info",
             "booked": "booked",
             "closed": "not_interested",
@@ -267,6 +267,7 @@ class Part2:
             returned = next(lead for lead in crm.snapshot() if lead["id"] == "prospect-0")
             self.assertEqual(returned["status"], "dialed")
             self.assertIsNone(returned["scheduled_until"])
+            dialer.set_pool_filters(pool_status="callbacks")
             self.assertEqual(dialer.public_state()["next_lead"]["id"], "prospect-0")
 
             with crm.lock:
@@ -275,6 +276,7 @@ class Part2:
                 other["scheduled_until"] = None
                 for item in other.get("call_log") or []:
                     item["started_at"] = (utc_now() - timedelta(hours=13)).isoformat()
+            dialer.set_pool_filters(pool_status="new")
             dialer.running = True
             dialer.in_flight["token"] = {"lead_id": "prospect-0", "kind": "prospect"}
             skipped_live = dialer.pass_next("prospect-0")

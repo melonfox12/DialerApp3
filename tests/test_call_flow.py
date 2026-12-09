@@ -7,8 +7,10 @@ import threading
 import time
 import unittest
 import urllib.parse
+from datetime import timedelta
 from pathlib import Path
 
+from shared.infra import utc_now
 from tests.local_server import LocalServers
 
 AUTH_TOKEN = "test-auth-token"
@@ -259,8 +261,13 @@ class CallFlowTests(unittest.TestCase):
         self.assertIn(b"Conference", raw)
         self.assertNotIn(b"<Start", raw)
 
-        status, updated = self.json_app("POST", f"/api/leads/{lead_id}/status", {"disposition": "booked"})
-        self.assertEqual(status, 200)
+        walk_at = (utc_now() + timedelta(days=1)).isoformat()
+        status, updated = self.json_app(
+            "POST",
+            f"/api/leads/{lead_id}/status",
+            {"disposition": "booked", "scheduled_until": walk_at},
+        )
+        self.assertEqual(status, 200, updated)
         self.assertEqual(updated["lead"]["status"], "booked")
 
         status, raw, _type = self.hook(

@@ -81,6 +81,38 @@
   margin-top: 2px;
 }
 
+.pipeline-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.lead-detail-dialog {
+  max-width: 520px;
+}
+
+.lead-detail-meta {
+  color: #9aa3b2;
+  font-size: 13px;
+}
+
+.lead-detail-walk-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.lead-detail-link {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  text-decoration: underline;
+}
+
 .pipeline-board-archive {
   margin-top: 12px;
   min-height: 80px;

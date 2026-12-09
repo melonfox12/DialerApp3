@@ -5,6 +5,7 @@ import { formatPhoneNumber } from "../../_core/phone.js";
 import { LEAD_COLUMNS } from "./query.js";
 import { appendNotesCell } from "../../_core/notes.js";
 import { openTranscript } from "./transcript.js";
+import { openLeadDetail } from "./lead-detail.js";
 
 const EDITABLE_TEXT_KEYS = new Set([
   "company",
@@ -91,6 +92,17 @@ function appendLeadColumn(row, lead, column) {
     const cell = document.createElement("td");
     cell.className = "pipeline-status-cell";
     cell.append(createPipelineStatusSelect(lead));
+    row.append(cell);
+    return;
+  }
+  if (column.key === "contact_name") {
+    const cell = document.createElement("td");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "lead-detail-link";
+    button.textContent = String(lead.contact_name || "").trim() || "—";
+    button.addEventListener("click", () => openLeadDetail(lead));
+    cell.append(button);
     row.append(cell);
     return;
   }

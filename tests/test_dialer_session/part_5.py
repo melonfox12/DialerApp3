@@ -25,6 +25,7 @@ class Part5:
         crm = ProspectStore(Path(directory) / "crm.json")
         crm.leads = leads
         dialer = Dialer(crm, str(Path(directory) / ".env"))
+        dialer.parallel_dial_lines = 3
         dialer.running = True
         dialer.agent_ready = True
         dialer.session = new_session()
@@ -170,7 +171,8 @@ class Part5:
             call = dialer._new_call("prospect", crm.snapshot()[1])
             call["picked_up"] = True
             dialer.active = call
-            dialer.update_status("live", disposition="callback")
+            callback_due = (utc_now() + timedelta(hours=NO_ANSWER_COOLDOWN_HOURS)).isoformat()
+            dialer.update_status("live", disposition="callback", scheduled_until=callback_due)
             self.assertGreater(remaining("live"), timedelta(hours=NO_ANSWER_COOLDOWN_HOURS) - timedelta(seconds=5))
             self.assertLessEqual(remaining("live"), timedelta(hours=NO_ANSWER_COOLDOWN_HOURS))
             # The call is already in the dial list, so a callback adds no skipped record.

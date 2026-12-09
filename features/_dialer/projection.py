@@ -82,11 +82,13 @@ def leads_catalog(state):
     return _attach_catalog_sidecars(state, catalog)
 
 
-def leads_catalog_page(state, *, offset=0, limit=50, status_filter="all", state_filter=""):
+def leads_catalog_page(state, *, offset=0, limit=50, status_filter="all", state_filter="", archive_mode="active"):
     """Dialer pool metadata plus one page of prospect rows for the Prospects table."""
     all_leads = state.crm.snapshot()
     catalog = crm_catalog(state, leads=all_leads)
-    page = state.crm.list_page(offset, limit, status=status_filter, state_code=state_filter)
+    page = state.crm.list_page(
+        offset, limit, status=status_filter, state_code=state_filter, archive_mode=archive_mode,
+    )
     catalog["leads"] = page["leads"]
     catalog["leads_pagination"] = {
         "offset": page["offset"],

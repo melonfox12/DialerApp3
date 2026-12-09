@@ -6,7 +6,7 @@ test.describe('Dialer disposition buttons', () => {
     await openAppShell(page);
     const crmButtons = page.locator('#crmStatusButtons');
     await expect(crmButtons).toBeVisible();
-    for (const label of ['Follow up', 'No answer', 'Disqualified', 'Wrong number', 'Booked']) {
+    for (const label of ['Callback', 'No answer', 'Disqualified', 'Wrong number', 'Site Walk Booked']) {
       await expect(crmButtons.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
   });

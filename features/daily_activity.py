@@ -37,7 +37,7 @@ def _events(account):
 
 
 def _materialize(account):
-    leads = account.crm.snapshot()
+    leads = account.crm.snapshot_for_activity()
     archive = account.dial_archive.snapshot()
     events = _events(account)
     dial_records = _dial_rows(leads, archive)

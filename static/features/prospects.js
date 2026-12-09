@@ -11,3 +11,4 @@ export { bindCsv } from "./_prospects/csv.js";
 export { bindProspectMenu } from "./_prospects/menu.js";
 export { bindProspects } from "./_prospects/records.js";
 export { bindDialogs } from "./_prospects/transcript.js";
+export { bindLeadDetail, openLeadDetail } from "./_prospects/lead-detail.js";

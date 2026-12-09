@@ -12,6 +12,8 @@ def _call_ended(state, call, params):
     log_entry = None
     should_schedule_advance = False
     should_top_up = False
+    schedule_no_pickup = False
+    schedule_live_callback = False
     others = []
     with state.lock:
         if call["kind"] == "agent":
@@ -77,6 +79,13 @@ def _call_ended(state, call, params):
                 should_schedule_advance = (
                     prospect_hung_up or (not pending_already and not state.pending_outcome)
                 )
+                if (
+                    not outcome_already_chosen
+                    and not call.get("disposition")
+                    and state.running
+                    and not state.paused
+                ):
+                    schedule_live_callback = True
                 others = list(state.in_flight.values())
             elif not was_connected and not pending_already and not outcome_already_chosen:
                 if state.running:
@@ -87,6 +96,7 @@ def _call_ended(state, call, params):
                     and not state.pending_outcome
                     and not state.paused
                 )
+                schedule_no_pickup = bool(state.running and not state.paused)
                 others = []
             else:
                 others = []
@@ -110,6 +120,8 @@ def _call_ended(state, call, params):
                         state.pending_outcome = None
                 ai_agents.try_resume_agent_dial(state)
             queue.maybe_enforce_dial_caps(state)
+            if schedule_no_pickup or schedule_live_callback:
+                queue.maybe_schedule_no_pickup_callback(state, call["lead_id"])
         except (KeyError, ValueError, OSError) as exc:
             state.record_activity(f"Could not log the call: {exc}", "error")
     if should_schedule_advance:

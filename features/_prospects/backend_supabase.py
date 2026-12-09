@@ -103,6 +103,28 @@ class SupabaseBackend:
             self._expire(leads)
             return [dict(lead) for lead in leads]
 
+    def snapshot_for_activity(self):
+        with self.lock:
+            params = self._scope({"select": "*"})
+            rows = self.client.select_all("prospects", params)
+            leads = []
+            for row in rows:
+                if isinstance(row, dict):
+                    leads.append(row_from_db(row))
+            return leads
+
+    def phones_for_import_dedupe(self):
+        with self.lock:
+            params = self._scope({"select": "phone"})
+            rows = self.client.select_all("prospects", params)
+            phones = []
+            for row in rows:
+                if isinstance(row, dict):
+                    phone = str(row.get("phone") or "").strip()
+                    if phone:
+                        phones.append(phone)
+            return tuple(phones)
+
     def timezone_groups(self, leads=None):
         counts = {}
         for lead in self.snapshot() if leads is None else leads:
@@ -119,7 +141,7 @@ class SupabaseBackend:
         with self.lock:
             leads = self._all()
             self._expire(leads)
-            lead = build_manual_lead(payload, (item["phone"] for item in leads))
+            lead = build_manual_lead(payload, self.phones_for_import_dedupe())
             created = self._insert(lead)
             leads.append(created)
             self._touch()
@@ -129,7 +151,7 @@ class SupabaseBackend:
         with self.lock:
             leads = self._all()
             self._expire(leads)
-            additions, info = parse_csv(data, (lead["phone"] for lead in leads))
+            additions, info = parse_csv(data, self.phones_for_import_dedupe())
             for lead in additions:
                 self._insert(lead)
             leads.extend(additions)
@@ -154,16 +176,21 @@ class SupabaseBackend:
                 leads[index] = lead
         self._touch()
 
-    def fetch_page(self, offset, limit, *, status="all", state_code=""):
+    def fetch_page(self, offset, limit, *, status="all", state_code="", archive_mode="active"):
         offset = max(0, int(offset))
         limit = max(1, min(200, int(limit)))
         params = self._scope({
             "select": "*",
-            "archived_at": "is.null",
             "order": "lead_tier.asc,lead_score.desc.nullslast,signal_date.desc.nullslast",
             "limit": str(limit),
             "offset": str(offset),
         })
+        if archive_mode == "archived":
+            params["archived_at"] = "not.is.null"
+        elif archive_mode == "all":
+            pass
+        else:
+            params["archived_at"] = "is.null"
         if status and status != "all":
             params["status"] = f"eq.{status}"
         if state_code:
@@ -194,5 +221,8 @@ class SupabaseBackend:
             if not rows:
                 raise KeyError("Prospect not found")
             if self._cache is not None:
-                self._cache = [lead for lead in self._cache if lead["id"] != lead_id]
+                for cached in self._cache:
+                    if cached.get("id") == lead_id:
+                        cached["archived_at"] = archived_at
+                        break
             self._touch()

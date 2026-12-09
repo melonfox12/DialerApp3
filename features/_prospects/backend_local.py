@@ -118,6 +118,14 @@ class LocalBackend:
         with self.lock:
             return [dict(lead) for lead in self.leads]
 
+    def snapshot_for_activity(self):
+        with self.lock:
+            return [dict(lead) for lead in self.leads if lead.get("id")]
+
+    def phones_for_import_dedupe(self):
+        with self.lock:
+            return tuple(str(item.get("phone") or "").strip() for item in self.leads if item.get("phone"))
+
     def timezone_groups(self, leads=None):
         counts = {}
         for lead in self.snapshot() if leads is None else leads:
@@ -133,7 +141,7 @@ class LocalBackend:
     def add_lead(self, payload):
         with self.lock:
             self.expire_due(save=False)
-            lead = build_manual_lead(payload, (item["phone"] for item in self.leads))
+            lead = build_manual_lead(payload, self.phones_for_import_dedupe())
             if not lead.get("id"):
                 lead["id"] = str(uuid.uuid4())
             self.leads.append(lead)
@@ -143,7 +151,7 @@ class LocalBackend:
     def add_csv(self, data):
         with self.lock:
             self.expire_due(save=False)
-            leads, info = parse_csv(data, (lead["phone"] for lead in self.leads))
+            leads, info = parse_csv(data, self.phones_for_import_dedupe())
             for lead in leads:
                 if not lead.get("id"):
                     lead["id"] = str(uuid.uuid4())
@@ -170,12 +178,18 @@ class LocalBackend:
     def bump_revision(self):
         self.revision += 1
 
-    def fetch_page(self, offset, limit, *, status="all", state_code=""):
+    def fetch_page(self, offset, limit, *, status="all", state_code="", archive_mode="active"):
         from shared.vocabulary import canonical_status
 
         offset = max(0, int(offset))
         limit = max(1, min(200, int(limit)))
-        rows = active_leads(self.snapshot())
+        rows = [dict(lead) for lead in self.leads if lead.get("id")]
+        if archive_mode == "active":
+            rows = active_leads(rows)
+        elif archive_mode == "archived":
+            rows = [lead for lead in rows if lead.get("archived_at")]
+        else:
+            pass
         if status and status != "all":
             rows = [lead for lead in rows if canonical_status(lead.get("status")) == status]
         if state_code:

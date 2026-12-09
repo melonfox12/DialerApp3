@@ -18,6 +18,7 @@ PARTIALS = (
     STATIC / "features" / "pipeline.html",
     STATIC / "features" / "workflow.html",
     STATIC / "features" / "prospects.html",
+    STATIC / "features" / "activity.html",
     STATIC / "shell-end.html",
     STATIC / "features" / "settings.html",
     STATIC / "shell-doc-end.html",

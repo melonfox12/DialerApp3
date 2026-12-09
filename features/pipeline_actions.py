@@ -44,7 +44,12 @@ def reschedule_walk(lead: dict, site_walk_at: str, events_store):
     apply_next_action_defaults(lead, "site_walk_booked", {"site_walk_at": site_walk_at})
     if events_store:
         events_store.append(
-            store_api.new_walk_rescheduled_event(lead["id"], utc_now().isoformat(), scheduled_until=site_walk_at),
+            store_api.new_walk_rescheduled_event(
+                lead["id"],
+                utc_now().isoformat(),
+                disposition="site_walk_booked",
+                scheduled_until=site_walk_at,
+            ),
         )
     return lead
 

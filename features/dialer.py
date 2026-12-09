@@ -250,12 +250,15 @@ def get_leads(request):
         limit = max(1, min(200, int((parsed.get("limit") or [str(CRM_TABLE_PAGE_SIZE)])[0])))
         status_filter = (parsed.get("status") or ["all"])[0] or "all"
         state_filter = (parsed.get("state") or [""])[0] or ""
+        archive_raw = (parsed.get("archive") or ["active"])[0] or "active"
+        archive_mode = archive_raw if archive_raw in ("active", "archived", "all") else "active"
         catalog = projection.leads_catalog_page(
             request.account.dialer,
             offset=offset,
             limit=limit,
             status_filter=status_filter,
             state_filter=state_filter,
+            archive_mode=archive_mode,
         )
         request.send_json(200, catalog)
     except OSError as exc:
@@ -382,12 +385,18 @@ def post_dial(request):
 def post_status(request, data):
     lead_id = urllib.parse.unquote(request._trace_path.removeprefix("/api/leads/").removesuffix("/status"))
     dialer = request.account.dialer
-    dialer.update_status(
+    lead = dialer.update_status(
         lead_id, data.get("status"), data.get("scheduled_until"), data.get("disposition"),
         crm_only=bool(data.get("crm_only")),
     )
     state = dialer.public_state(include_leads=False)
-    lead = next((item for item in dialer.crm.snapshot() if item.get("id") == lead_id), None)
+    if lead is None:
+        lead = next((item for item in dialer.crm.snapshot() if item.get("id") == lead_id), None)
+        if lead is None:
+            lead = next(
+                (item for item in dialer.crm.snapshot_for_activity() if item.get("id") == lead_id),
+                None,
+            )
     if lead is None:
         raise KeyError("Prospect not found")
     pipeline_toast = getattr(dialer, "last_pipeline_toast", None)

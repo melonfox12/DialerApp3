@@ -67,16 +67,18 @@ def subtract_business_days(start: date, count: int) -> date:
 
 
 def apply_after_hours_rule(dt: datetime) -> datetime:
-    """If due is after 6 PM or on a weekend, move to 9 AM next business day."""
+    """If due is after 6 PM or on a weekend, move to 9 AM the next business day."""
     local = dt.astimezone(BUSINESS_TZ)
-    if _is_weekend(local.date()) or local.timetz() > AFTER_HOURS_CUTOFF:
-        target_day = local.date()
-        if _is_weekend(target_day) or local.timetz() > AFTER_HOURS_CUTOFF:
-            target_day = _next_business_day(target_day if not _is_weekend(local.date()) else local.date())
-            if local.timetz() <= AFTER_HOURS_CUTOFF and not _is_weekend(local.date()):
-                target_day = _next_business_day(local.date())
-        return datetime.combine(target_day, NEXT_BUSINESS_MORNING, tzinfo=BUSINESS_TZ)
-    return local
+    clock = local.timetz().replace(tzinfo=None)
+    day = local.date()
+    if not _is_weekend(day) and clock <= AFTER_HOURS_CUTOFF:
+        return local
+    if _is_weekend(day):
+        while _is_weekend(day):
+            day += timedelta(days=1)
+    elif clock > AFTER_HOURS_CUTOFF:
+        day = _next_business_day(day)
+    return datetime.combine(day, NEXT_BUSINESS_MORNING, tzinfo=BUSINESS_TZ)
 
 
 def _parse_iso_dt(text: str | None) -> datetime | None:
@@ -185,8 +187,8 @@ def apply_next_action_defaults(lead: dict, new_status: str, user_input: dict | N
         due = base + timedelta(hours=4)
     elif status == "quote_sent":
         if user_input.get("followed_up"):
-            sent = _parse_iso_dt(lead.get("quote_sent_at")) or now
-            due = datetime.combine(add_business_days(sent.astimezone(BUSINESS_TZ).date(), 3), time(0, 0), tzinfo=BUSINESS_TZ)
+            base = now.astimezone(BUSINESS_TZ)
+            due = datetime.combine(add_business_days(base.date(), 3), time(0, 0), tzinfo=BUSINESS_TZ)
             date_only = True
         else:
             sent = _parse_iso_dt(user_input.get("quote_sent_at") or lead.get("quote_sent_at")) or now

@@ -205,32 +205,52 @@ class ProspectStore:
         return self.backend.revision
 
     def snapshot(self):
-        """Every prospect with a current status. Stored records are not rewritten."""
-        leads = [
-            lead for lead in self.backend.snapshot()
+        """Active prospects for dialer, pipeline, and pool (excludes archived_at)."""
+        leads = self._normalize_lead_rows(self.backend.snapshot())
+        leads = active_leads(leads)
+        return self._decorate_leads(leads)
+
+    def snapshot_for_activity(self):
+        """All prospect rows including archived — for daily activity aggregation only."""
+        leads = self._normalize_lead_rows(self.backend.snapshot_for_activity())
+        return self._decorate_leads(leads)
+
+    def known_phones_for_import(self):
+        return tuple(self.backend.phones_for_import_dedupe())
+
+    def _normalize_lead_rows(self, leads):
+        return [
+            lead for lead in leads
             if lead.get("id")
             and not is_dial_archive_storage_lead(lead)
             and not is_dial_records_storage_lead(lead)
         ]
-        leads = active_leads(leads)
+
+    def _decorate_leads(self, leads):
         for lead in leads:
             lead["status"] = canonical_status(lead.get("status"))
             lead["days_since_signal"] = days_since_signal(lead)
         return leads
 
-    def list_page(self, offset, limit, *, status="all", state_code=""):
+    def list_page(self, offset, limit, *, status="all", state_code="", archive_mode="active"):
         """Paged CRM rows for the Prospects table (server filters status + state)."""
         offset = max(0, int(offset))
         limit = max(1, min(200, int(limit)))
-        raw = self.backend.fetch_page(offset, limit, status=status, state_code=state_code)
+        raw = self.backend.fetch_page(
+            offset, limit, status=status, state_code=state_code, archive_mode=archive_mode,
+        )
         leads = []
         for lead in raw["rows"]:
             if is_dial_archive_storage_lead(lead) or is_dial_records_storage_lead(lead):
                 continue
-            if lead.get("archived_at"):
-                continue
             lead["status"] = canonical_status(lead.get("status"))
             lead["days_since_signal"] = days_since_signal(lead)
+            if lead.get("lost_reason"):
+                lead["archive_label"] = "Lost"
+            elif lead.get("archived_at"):
+                lead["archive_label"] = "Deleted"
+            else:
+                lead["archive_label"] = ""
             leads.append(lead)
         total = int(raw.get("total", offset + len(leads)))
         has_more = raw.get("has_more")
@@ -341,6 +361,7 @@ class ProspectStore:
                 "entered_at": changed_at,
             })
         lead["pipeline_step"] = step
+        lead["pipeline_status"] = step
         lead["pipeline_step_entered_at"] = changed_at
 
     def update_fields(self, lead_id, payload):
@@ -363,7 +384,11 @@ class ProspectStore:
             lead = _copy_of(leads, lead_id)
             if lead.get("archived_at"):
                 raise ValueError("Archived prospects are not on the pipeline board.")
-            pipeline_actions.apply_manual_pipeline_status(lead, status, user_input or {})
+            prev = str(lead.get("pipeline_status") or "").strip()
+            if prev == "site_walk_booked" and status == "estimating":
+                pipeline_actions.walk_done(lead, self.activity_events)
+            else:
+                pipeline_actions.apply_manual_pipeline_status(lead, status, user_input or {})
             self.backend.save_locked(lead)
             return dict(lead)
 
@@ -784,17 +809,31 @@ def post_pipeline_step(request, data):
     status = str(step or "").strip()
     if status not in PIPELINE_STATUS_KEYS:
         raise ValueError("Unknown pipeline status.")
-    crm = request.account.crm
-    with crm.lock:
-        leads = crm.backend.leads_locked()
-        lead = _copy_of(leads, lead_id)
-        prev = lead.get("pipeline_status")
-        apply_manual_pipeline_status(lead, status, user_input)
-        if prev == "site_walk_booked" and status == "estimating":
-            pipeline_actions.walk_done(lead, crm.activity_events)
-        crm.backend.save_locked(lead)
-        lead = dict(lead)
+    lead = request.account.crm.set_pipeline_step(lead_id, status, user_input=user_input)
     request.send_json(200, {"lead": lead, "state": request.ctx.state()})
+
+
+def get_lead_walk_history(request):
+    lead_id = urllib.parse.unquote(request._trace_path.removeprefix("/api/leads/").removesuffix("/walk-history"))
+    store = request.account.activity_events
+    if not store:
+        request.send_json(200, {"events": []})
+        return
+    walk_kinds = frozenset({
+        "walk_booked",
+        "walk_rescheduled",
+        "walk_cancelled",
+        "walk_completed",
+    })
+    events = []
+    for row in store.snapshot():
+        if str(row.get("prospect_id") or "") != lead_id:
+            continue
+        if str(row.get("kind") or "") not in walk_kinds:
+            continue
+        events.append(dict(row))
+    events.sort(key=lambda item: str(item.get("occurred_at") or ""))
+    request.send_json(200, {"events": events})
 
 
 def post_pipeline_action(request, data):
@@ -875,6 +914,7 @@ ROUTES = [
     ("POST", "/api/leads/{id}/fields", post_fields, "POST"),
     ("POST", "/api/leads/{id}/pipeline", post_pipeline_step, "POST"),
     ("POST", "/api/leads/{id}/pipeline-action", post_pipeline_action, "POST"),
+    ("GET", "/api/leads/{id}/walk-history", get_lead_walk_history, "GET reads"),
     ("POST", "/api/pipeline/settings", post_save_pipeline_settings, "POST"),
     ("POST", "/api/import", post_import, "POST"),
     ("GET", "/api/export.csv", get_export, "GET reads"),
