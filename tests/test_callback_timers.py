@@ -33,10 +33,10 @@ class CallbackTimerTests(unittest.TestCase):
             self.assertEqual(lead["status"], "new")
             self.assertIsNone(lead.get("scheduled_until"))
 
-    def test_total_dials_row_keeps_send_info(self):
+    def test_total_dials_row_keeps_moved_up(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm")
-            crm.leads = [{**_lead("a"), "status": "contact_engaged"}]
+            crm.leads = [{**_lead("a"), "status": "moved_up"}]
             crm.save()
             crm.append_call_log("a", {
                 "id": "dial-1",
@@ -44,7 +44,7 @@ class CallbackTimerTests(unittest.TestCase):
                 "answered_by": "no_answer",
                 "connected": False,
             })
-            self.assertEqual(crm.snapshot()[0]["status"], "contact_engaged")
+            self.assertEqual(crm.snapshot()[0]["status"], "moved_up")
 
     def test_total_dials_row_skips_connected_calls(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,4 +1,4 @@
-"""CRM pipeline board columns (ten-step job lifecycle via pipeline_status)."""
+"""CRM pipeline board columns (nine-column lifecycle via pipeline_status)."""
 
 import json
 import re
@@ -98,7 +98,7 @@ def resolve_pipeline_steps(account_values):
 
 def validate_pipeline_tail_payload(steps):
     """Custom pipeline tails are no longer editable."""
-    return None, "Pipeline columns are fixed to the ten-step job lifecycle."
+    return None, "Pipeline columns are fixed to the nine-column lifecycle."
 
 
 def migrate_leads_pipeline_keys(leads, old_keys, new_keys, send_info_step, dialed_step):

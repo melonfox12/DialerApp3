@@ -19,16 +19,14 @@ export function pipelineActionsForLead(lead) {
   if (!lead || lead.archived_at) {
     return [{ action: "unarchive", label: "Unarchive" }];
   }
-  const status = String(lead.pipeline_status || "lead").trim();
+  const status = String(lead.pipeline_status || "new").trim();
   const actions = [];
-  if (status === "site_walk_booked") {
+  if (status === "walk_booked") {
     actions.push({ action: "walk_done", label: "Walk Done" });
     actions.push({ action: "reschedule_walk", label: "Reschedule Walk", picker: "datetime" });
-  }
-  if (status === "estimating") {
     actions.push({ action: "quote_sent", label: "Quote Sent" });
   }
-  if (status === "quote_sent") {
+  if (status === "quoted") {
     actions.push({ action: "quote_followed_up", label: "Followed Up" });
     actions.push({ action: "quote_accepted", label: "Quote Accepted" });
     actions.push({ action: "quote_lost", label: "Quote Lost", picker: "lost_reason" });

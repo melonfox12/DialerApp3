@@ -8,6 +8,7 @@ from io import StringIO
 
 from shared.infra import utc_now
 from shared.prospect_schema import LEAD_TIERS, display_name, map_csv_header, normalize_header
+from shared.prospect_tags import apply_tag_field, map_tag_csv_header
 from shared.pipeline_lifecycle import (
     DEFAULT_PIPELINE_STATUS,
     is_pipeline_status_column_header,
@@ -171,14 +172,21 @@ def _blank_lead():
         "company": "",
         "contact_name": "",
         "decision_maker": "",
+        "decision_maker_title": "",
         "phone": "",
+        "direct_line": "",
         "alt_phone": None,
+        "project_name": "",
+        "expected_turnover_date": None,
+        "scope_notes": "",
         "email": "",
         "street": "",
         "city": "",
         "state": "",
         "zip": "",
+        "town": "",
         "lead_tier": "C",
+        "buyer_type": "",
         "lead_score": None,
         "score_reasons": "",
         "signal": "",
@@ -213,16 +221,37 @@ def _blank_lead():
         "agent_reserved_name": "",
         "agent_reserved_id": "",
         "archived_at": None,
+        "next_action": "",
+        "next_action_date": None,
+        "next_action_time": None,
+        "next_action_set_manually": False,
     }
 
 
 def _assign_field(lead, field, value):
-    if field == "phone":
+    if field in ("phone", "direct_line"):
         phone = _phone(value)
+        if not phone:
+            return
+        if field == "direct_line":
+            lead["direct_line"] = phone
+            return
         if phone and not lead.get("phone"):
             lead["phone"] = phone
         elif phone and lead.get("phone") and phone != lead["phone"] and not lead.get("alt_phone"):
             lead["alt_phone"] = phone
+        return
+    if field in ("expected_turnover_date", "next_action_date"):
+        parsed = _date(value)
+        if parsed:
+            lead[field] = parsed.isoformat()
+        elif str(value or "").strip() == "":
+            lead[field] = None
+        if field == "next_action_date" and lead.get(field):
+            lead["next_action_set_manually"] = True
+        return
+    if field == "next_action":
+        lead["next_action"] = _text(value, limit=500)
         return
     if field == "website":
         text = _text(value, limit=500)
@@ -234,9 +263,8 @@ def _assign_field(lead, field, value):
         if score is not None and lead.get("lead_score") is None:
             lead["lead_score"] = score
         return
-    if field == "lead_tier":
-        if str(value or "").strip():
-            lead["lead_tier"] = _tier(value)
+    if field in ("lead_tier", "town", "buyer_type"):
+        apply_tag_field(lead, field, value)
         return
     if field == "signal_date":
         parsed = _date(value)
@@ -255,7 +283,10 @@ def _assign_field(lead, field, value):
         lead[field] = _coerce_bool_field(value)
         return
     if field in lead:
-        lead[field] = _text(value, limit=2000 if field == "score_reasons" else 500)
+        limit = 500
+        if field in ("score_reasons", "scope_notes"):
+            limit = 2000
+        lead[field] = _text(value, limit=limit)
 
 
 def _manual_transcript(value):
@@ -294,7 +325,7 @@ def parse_csv(data, known_phones=()):
     columns = [str(h).strip() for h in headers]
     mapped = []
     for header in headers:
-        field = map_csv_header(header)
+        field = map_tag_csv_header(header) or map_csv_header(header)
         mapped.append(field)
 
     pipeline_col = None
@@ -406,10 +437,23 @@ def update_lead_fields(lead, payload, known_phones=()):
         if phone != lead.get("phone"):
             lead["phone"] = phone
             changed = True
+    from shared.prospect_schema import PROSPECT_DB_COLUMNS
+
+    allowed = set(PROSPECT_DB_COLUMNS) - {
+        "id",
+        "user_id",
+        "created_at",
+        "updated_at",
+        "status",
+        "call_log",
+        "transcript",
+        "pipeline_history",
+        "status_history",
+    }
     for key, value in payload.items():
-        if key in ("phone", "id", "status", "call_log", "transcript"):
+        if key in ("phone", "id"):
             continue
-        if key not in lead:
+        if key not in allowed:
             continue
         before = lead.get(key)
         _assign_field(lead, key, value)

@@ -2,7 +2,7 @@
 
 from features import ai_voice_llm
 
-_ALLOWED = frozenset({"contact_engaged", "dialed", "qualified", "closed"})
+_ALLOWED = frozenset({"moved_up", "dialed", "disqualified", "new"})
 
 
 def suggest_status(settings, messages):
@@ -10,8 +10,9 @@ def suggest_status(settings, messages):
         return "dialed"
     prompt = (
         "Given this call transcript as JSON messages, reply with ONE word only: "
-        "contact_engaged, dialed, qualified, or closed. "
-        "Use qualified when clear fit; closed when not interested; contact_engaged when conversation happened but no clear outcome."
+        "moved_up, dialed, disqualified, or new. "
+        "Use moved_up when clear fit; disqualified when not interested or wrong number; "
+        "dialed when a callback is needed; new when unclear."
     )
     try:
         raw = ai_voice_llm.chat_reply(
@@ -20,6 +21,6 @@ def suggest_status(settings, messages):
             messages=[{"role": "user", "content": str(messages[-12:])}],
         )
     except ai_voice_llm.LlmError:
-        return "contact_engaged"
-    key = raw.strip().lower().split()[0] if raw.strip() else "contact_engaged"
-    return key if key in _ALLOWED else "contact_engaged"
+        return "dialed"
+    key = raw.strip().lower().split()[0] if raw.strip() else "dialed"
+    return key if key in _ALLOWED else "dialed"

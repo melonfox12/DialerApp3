@@ -49,7 +49,7 @@ def freeze_eastern(local: datetime):
 
 
 def lead_row(**extra):
-    base = {"id": "p1", "pipeline_status": "lead", "status": "new"}
+    base = {"id": "p1", "pipeline_status": "new", "status": "new"}
     base.update(extra)
     return base
 
@@ -128,26 +128,26 @@ class NextActionFrozenClockTests(unittest.TestCase):
         log = {"connected": True, "answered_by": "human", "duration_seconds": 90}
         with freeze_eastern(thu):
             apply_disposition_pipeline_effects(lead, "send_info", call_log_entry=log)
-        self.assertEqual(lead["pipeline_status"], "lead")
+        self.assertEqual(lead["pipeline_status"], "right_person")
         self.assertEqual(lead["next_action_date"], "2026-12-15")  # Tue (+3 business days)
 
     def test_walk_done_11am_due_3pm(self):
         lead = {
             "id": "1",
-            "pipeline_status": "site_walk_booked",
+            "pipeline_status": "walk_booked",
             "site_walk_at": et(2026, 12, 8, 10, 0).isoformat(),
         }
         with tempfile.TemporaryDirectory() as directory:
             store = LocalActivityEventsStore(Path(directory) / "crm")
             with freeze_eastern(et(2026, 12, 8, 11, 0)):
                 walk_done(lead, store)
-        self.assertEqual(lead["pipeline_status"], "estimating")
+        self.assertEqual(lead["pipeline_status"], "walk_booked")
         self.assertEqual(card_due_datetime(lead), et(2026, 12, 8, 15, 0))
 
     def test_walk_done_3pm_due_wed_9am(self):
         lead = {
             "id": "1",
-            "pipeline_status": "site_walk_booked",
+            "pipeline_status": "walk_booked",
             "site_walk_at": et(2026, 12, 8, 10, 0).isoformat(),
         }
         with tempfile.TemporaryDirectory() as directory:
@@ -158,16 +158,16 @@ class NextActionFrozenClockTests(unittest.TestCase):
         self.assertEqual(lead.get("next_action_time"), "09:00")
 
     def test_quote_sent_thu_due_tue(self):
-        lead = lead_row(pipeline_status="estimating")
+        lead = lead_row(pipeline_status="walk_booked")
         thu = et(2026, 12, 10, 10, 0)
         with freeze_eastern(thu):
             apply_disposition_pipeline_effects(lead, "quote_sent")
-        self.assertEqual(lead["pipeline_status"], "quote_sent")
+        self.assertEqual(lead["pipeline_status"], "quoted")
         self.assertEqual(lead["next_action_date"], "2026-12-15")
 
     def test_quote_followed_up_resets_three_business_days(self):
         lead = lead_row(
-            pipeline_status="quote_sent",
+            pipeline_status="quoted",
             quote_sent_at=et(2026, 12, 10, 10, 0).isoformat(),
             next_action_date="2026-12-15",
         )
@@ -179,7 +179,7 @@ class NextActionFrozenClockTests(unittest.TestCase):
         day = "2026-12-09"
         walk1 = et(2026, 12, 10, 10, 0).isoformat()  # Thu
         walk2 = et(2026, 12, 11, 14, 0).isoformat()  # Fri 2:00 PM
-        lead = lead_row(pipeline_status="site_walk_booked", site_walk_at=walk1)
+        lead = lead_row(pipeline_status="walk_booked", site_walk_at=walk1)
         with tempfile.TemporaryDirectory() as directory:
             store = LocalActivityEventsStore(Path(directory) / "crm")
             with freeze_eastern(et(2026, 12, 9, 9, 0)):
@@ -203,24 +203,18 @@ class NextActionFrozenClockTests(unittest.TestCase):
             kinds = [row["kind"] for row in events]
             self.assertIn("walk_rescheduled", kinds)
 
-    def test_schedule_mobilize_clean_invoice_paid_rules(self):
+    def test_scheduled_and_done_rules(self):
         lead = lead_row()
         apply_next_action_defaults(
             lead,
-            "schedule_mobilize",
+            "scheduled",
             {"job_start_date": "2026-12-16"},  # Wed
         )
         self.assertEqual(lead["next_action_date"], "2026-12-14")  # Mon (−2 business days)
 
-        lead = lead_row()
-        apply_next_action_defaults(lead, "clean", {"clean_last_day": "2026-12-18"})  # Fri
-        self.assertEqual(lead["next_action_date"], "2026-12-21")  # Mon +1 bd @ 8am
-        self.assertEqual(lead["next_action_time"], "08:00")
-
-        lead = lead_row()
-        with freeze_eastern(et(2026, 12, 8, 10, 0)):
-            apply_next_action_defaults(lead, "invoice_paid", {"payment_terms_days": 30})
-        self.assertEqual(lead["next_action_date"], "2027-01-07")
+        lead = lead_row(expected_turnover_date="2026-12-18")
+        apply_next_action_defaults(lead, "done", {})
+        self.assertEqual(lead["next_action_date"], "2026-12-22")  # turnover +2 calendar days
 
 
 if __name__ == "__main__":

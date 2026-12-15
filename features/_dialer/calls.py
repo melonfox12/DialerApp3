@@ -18,6 +18,7 @@ from shared.dial_policy import (
     callback_sync_plan,
     contact_keys,
     dialed_recently,
+    callback_timer_active,
     is_never_dial_status,
     manual_lead_blocked,
     open_dial_lead_ids,
@@ -341,7 +342,9 @@ def _dialable_lead(state, lead_id):
     if not str(lead.get("phone") or "").strip():
         raise ValueError("This prospect has no phone number.")
     if is_never_dial_status(lead.get("status")):
-        raise ValueError("This prospect is already closed and is never dialed again.")
+        raise ValueError("This prospect cannot be auto-dialed again (moved up or disqualified).")
+    if callback_timer_active(lead):
+        raise ValueError("Callback timer is still running — wait until it reaches zero.")
     return lead
 
 def _claim_manual_lead(state, leads, active_leads):

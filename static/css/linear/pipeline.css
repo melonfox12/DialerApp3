@@ -278,6 +278,7 @@
   display: block;
   margin-top: 4px;
   font-size: 10px;
+  line-height: 1.35;
   color: #6b7280;
 }
 
@@ -842,4 +843,153 @@
 .pipeline-touch-kind-default {
   border-color: #4a5568;
   color: #c8ced8;
+}
+
+.pipeline-card-fields {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #2a2d33;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pipeline-card-required-banner {
+  margin: 0;
+  font-size: 11px;
+  color: #fbbf24;
+}
+
+.pipeline-card-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pipeline-card-field-label {
+  font-size: 10px;
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6f7785;
+}
+
+.pipeline-card-field-input,
+.pipeline-card-field-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #2a2d33;
+  background: #0c0e12;
+  color: #e8ecf1;
+}
+
+.pipeline-card-field-row .pipeline-card-field-input + .pipeline-card-field-input,
+.pipeline-card-field-row .pipeline-card-tier-select {
+  margin-top: 2px;
+}
+
+.pipeline-card-field-city,
+.pipeline-card-field-state,
+.pipeline-card-field-zip {
+  display: inline-block;
+  width: auto;
+  min-width: 0;
+  margin-right: 6px;
+}
+
+.pipeline-field-required-empty {
+  border-color: #b45309;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25);
+}
+
+.pipeline-card-tags-host {
+  margin-top: 6px;
+}
+
+.pipeline-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pipeline-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  letter-spacing: 0.02em;
+}
+
+.pipeline-tag--empty {
+  opacity: 0.55;
+  font-weight: 500;
+}
+
+.pipeline-tag--tier-a {
+  background: rgba(52, 211, 153, 0.18);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+.pipeline-tag--tier-b {
+  background: rgba(96, 165, 250, 0.18);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+
+.pipeline-tag--tier-c {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fcd34d;
+}
+
+.pipeline-tag--tier-d {
+  background: rgba(156, 163, 175, 0.16);
+  border-color: rgba(156, 163, 175, 0.4);
+  color: #d1d5db;
+}
+
+.pipeline-tag--town {
+  background: rgba(167, 139, 250, 0.16);
+  border-color: rgba(167, 139, 250, 0.4);
+  color: #c4b5fd;
+}
+
+.pipeline-tag--buyer-owner-builder {
+  background: rgba(244, 114, 182, 0.14);
+  border-color: rgba(244, 114, 182, 0.4);
+  color: #f9a8d4;
+}
+
+.pipeline-tag--buyer-pm {
+  background: rgba(45, 212, 191, 0.14);
+  border-color: rgba(45, 212, 191, 0.4);
+  color: #5eead4;
+}
+
+.pipeline-tag--buyer-super {
+  background: rgba(251, 146, 60, 0.16);
+  border-color: rgba(251, 146, 60, 0.42);
+  color: #fdba74;
+}
+
+.pipeline-tag--buyer-estimator {
+  background: rgba(129, 140, 248, 0.16);
+  border-color: rgba(129, 140, 248, 0.42);
+  color: #a5b4fc;
+}
+
+.pipeline-card-tag-editors {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #2a2d33;
 }

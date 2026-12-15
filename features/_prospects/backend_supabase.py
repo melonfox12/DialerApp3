@@ -84,18 +84,13 @@ class SupabaseBackend:
         return created
 
     def _expire(self, leads):
+        from shared.dial_policy import expire_callback_to_new
+
         now = utc_now()
         for lead in leads:
-            deadline = lead.get("scheduled_until")
-            if lead.get("status") == "dialed" and deadline:
-                try:
-                    due = datetime.fromisoformat(deadline)
-                except ValueError:
-                    due = now
-                if due <= now:
-                    lead["scheduled_until"] = None
-                    self._write(lead)
-                    self._touch()
+            if expire_callback_to_new(lead, now):
+                self._write(lead)
+                self._touch()
 
     def snapshot(self):
         with self.lock:

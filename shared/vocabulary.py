@@ -3,6 +3,8 @@
 import json
 from datetime import date
 
+from shared.prospect_schema import LEAD_TIERS
+from shared.prospect_tags import BUYER_TYPE_OPTIONS, PROSPECT_TAG_TYPES, SAMPLE_TOWNS
 from shared.pipeline_lifecycle import (
     DEFAULT_PIPELINE_STATUS,
     PIPELINE_STATUSES,
@@ -14,12 +16,9 @@ from shared.pipeline_lifecycle import (
 STATUSES = (
     {"key": "new", "label": "New", "color": "--muted", "className": "neutral"},
     {"key": "agent_use", "label": "Agent use", "color": "--muted", "className": "neutral"},
-    {"key": "dialed", "label": "Dialed", "color": "--callback", "className": "callback"},
-    {"key": "contact_engaged", "label": "Contact (engaged)", "color": "--blue", "className": "info"},
-    {"key": "qualified", "label": "Qualified", "color": "--blue", "className": "info"},
-    {"key": "booked", "label": "Booked", "color": "--success", "className": "positive"},
-    {"key": "proposal_sent", "label": "Proposal sent", "color": "--success", "className": "positive"},
-    {"key": "closed", "label": "Closed", "color": "--red", "className": "negative"},
+    {"key": "dialed", "label": "Callback (timer)", "color": "--callback", "className": "callback"},
+    {"key": "moved_up", "label": "Moved up (qualified)", "color": "--blue", "className": "info"},
+    {"key": "disqualified", "label": "Disqualified", "color": "--red", "className": "negative"},
 )
 STATUS_KEYS = tuple(item["key"] for item in STATUSES)
 # Default CRM table page size (GET /api/leads).
@@ -29,17 +28,21 @@ CRM_STATUS_KEYS = STATUS_KEYS
 CRM_STATUS_LABELS = {item["key"]: item["label"] for item in STATUSES}
 # Statuses that no longer exist. A stored record that still carries one is read as the status that replaced it.
 LEGACY_STATUSES = {
-    "interested": "closed",
-    "not_interested": "closed",
-    "do_not_call": "closed",
+    "interested": "disqualified",
+    "not_interested": "disqualified",
+    "do_not_call": "disqualified",
     "call": "dialed",
-    "send_info": "contact_engaged",
-    "disqualified": "closed",
-    "no_answer_disqualified": "closed",
+    "send_info": "moved_up",
+    "contact_engaged": "moved_up",
+    "qualified": "moved_up",
+    "booked": "moved_up",
+    "proposal_sent": "moved_up",
+    "closed": "disqualified",
+    "no_answer_disqualified": "disqualified",
 }
 
 # Never auto-dialed from the pool.
-NEVER_DIAL_STATUSES = ("booked", "proposal_sent", "closed")
+NEVER_DIAL_STATUSES = ("moved_up", "disqualified")
 AGENT_USE_STATUS = "agent_use"
 AGENT_RESERVED_NAME_FIELD = "agent_reserved_name"
 AGENT_RESERVED_ID_FIELD = "agent_reserved_id"
@@ -57,13 +60,11 @@ TRANSCRIPT_SOURCE_TWILIO = "twilio"
 TRANSCRIPT_SOURCE_CARTESIA = "cartesia"
 CARTESIA_TTS_MODEL = "sonic-3.6"
 CARTESIA_SANDBOX_SAMPLE_RATE = 24000
-# Shown in CRM menus; agent_use is display-only for humans.
-USER_SELECTABLE_CRM_STATUS_KEYS = tuple(
-    key for key in STATUS_KEYS if key != AGENT_USE_STATUS
-)
+# Shown in CRM call-status menus (dial workflow only).
+USER_SELECTABLE_CRM_STATUS_KEYS = ("new", "dialed", "moved_up", "disqualified")
 # Auto-dial pool modes on the Dialer (timezone filter stacks on top).
 CALLBACK_DIAL_POOL_STATUS = "callbacks"
-DIAL_POOL_STATUSES = ("new", CALLBACK_DIAL_POOL_STATUS)
+DIAL_POOL_STATUSES = ("new",)
 DEFAULT_DIAL_POOL_STATUS = "new"
 DEFAULT_BUSINESS_TYPE = "pest control"
 DIAL_BUSINESS_TYPE_OPTIONS = (
@@ -123,37 +124,41 @@ NOV5_2026_STATIC_CALLBACK_MIGRATION_FLAG = "nov5_2026_static_callback_v2"
 NOV5_2026_STATIC_CALLBACK_SETTING = "NOV5_2026_STATIC_CALLBACK_DONE"
 
 DISPOSITION_TO_STATUS = {
-    SITE_WALK_BOOKED_DISPOSITION: "booked",
-    "booked": "booked",
     "callback": "dialed",
     "follow_up": "dialed",
     "no_answer": "dialed",
-    "disqualified": "closed",
-    "wrong_number": "closed",
-    "quote_sent": "contact_engaged",
-    # Legacy disposition keys (recorded calls, imports).
-    "send_info": "contact_engaged",
-    "not_interested": "closed",
-    "do_not_call": "closed",
+    "busy": "dialed",
+    "voicemail": "dialed",
+    "call_later": "dialed",
+    "moved_up": "moved_up",
+    "send_info": "moved_up",
+    "qualified": "moved_up",
+    SITE_WALK_BOOKED_DISPOSITION: "moved_up",
+    "booked": "moved_up",
+    "quote_sent": "moved_up",
+    "disqualified": "disqualified",
+    "wrong_number": "disqualified",
+    "not_interested": "disqualified",
+    "do_not_call": "disqualified",
 }
 
 # Metric buckets (legacy keys in metrics store).
 OUTCOME_METRIC = {
+    "new": "dials",
     "dialed": "call_later",
+    "moved_up": "interested",
+    "disqualified": "disqualified",
     "contact_engaged": "interested",
     "qualified": "interested",
     "booked": "booked",
     "proposal_sent": "interested",
     "closed": "disqualified",
 }
-# In-call CRM buttons (subset of STATUS_KEYS).
+# In-call CRM buttons map stored status → call-log outcome tag.
 STATUS_CALL_OUTCOME = {
     "dialed": "callback",
-    "contact_engaged": "send_info",
-    "qualified": "send_info",
-    "booked": "booked",
-    "proposal_sent": "send_info",
-    "closed": "not_interested",
+    "moved_up": "moved_up",
+    "disqualified": "disqualified",
 }
 DEFAULT_OUTCOME_METRIC = "disqualified"
 
@@ -196,11 +201,11 @@ TREND_DAILY_LIMIT_DAYS = 84
 STAGES = ("idle", "dialing", "ringing", "connected", "wrapup", "paused")
 CALL_STATES = ("creating", "calling agent", "ringing", "live", "cancelled", "ended", "skipped")
 
-# CRM pipeline kanban — ten lifecycle columns (keys == pipeline_status).
-PIPELINE_NEW_STEP = "lead"
-PIPELINE_NO_ANSWER_STEP = "lead"
-PIPELINE_FOLLOW_UP_STEP = "lead"
-PIPELINE_BOOKED_STEP = "site_walk_booked"
+# CRM pipeline kanban — nine lifecycle columns (keys == pipeline_status).
+PIPELINE_NEW_STEP = "new"
+PIPELINE_NO_ANSWER_STEP = "new"
+PIPELINE_FOLLOW_UP_STEP = "new"
+PIPELINE_BOOKED_STEP = "walk_booked"
 PIPELINE_DIALED_STEP = PIPELINE_NEW_STEP
 PIPELINE_SEND_INFO_STEP = PIPELINE_FOLLOW_UP_STEP
 PIPELINE_CRM_STATUS_KEYS = ()
@@ -384,18 +389,24 @@ SECRET_INPUTS = (
 
 _STATUS_LABEL_ALIASES = {
     "callback": "dialed",
+    "callback (timer)": "dialed",
     "callback (12 hour timer)": "dialed",
     "callback (2 hour timer)": "dialed",
-    "send info": "contact_engaged",
-    "contact (engaged)": "contact_engaged",
-    "contacted (engaged)": "contact_engaged",
-    "not interested": "closed",
-    "do not call": "closed",
-    "interested": "closed",
-    "disqualified": "closed",
-    "no answer (disqualified)": "closed",
+    "moved up": "moved_up",
+    "moved up (qualified)": "moved_up",
+    "send info": "moved_up",
+    "contact (engaged)": "moved_up",
+    "contacted (engaged)": "moved_up",
+    "qualified": "moved_up",
+    "not interested": "disqualified",
+    "do not call": "disqualified",
+    "interested": "disqualified",
+    "closed": "disqualified",
+    "no answer (disqualified)": "disqualified",
     "call": "dialed",
-    "send_info": "contact_engaged",
+    "send_info": "moved_up",
+    "booked": "moved_up",
+    "proposal sent": "moved_up",
 }
 
 
@@ -486,6 +497,7 @@ def browser_vocabulary():
         "quoteLostReasons": list(QUOTE_LOST_REASONS),
         "defaultPipelineStatus": DEFAULT_PIPELINE_STATUS,
         "siteWalkBookedDisposition": SITE_WALK_BOOKED_DISPOSITION,
+        "movedUpDisposition": "moved_up",
         "pipelineFirstStep": PIPELINE_FIRST_STEP,
         "pipelineNewStep": PIPELINE_NEW_STEP,
         "pipelineNoAnswerStep": PIPELINE_NO_ANSWER_STEP,
@@ -496,6 +508,10 @@ def browser_vocabulary():
         "callbackDialPoolStatus": CALLBACK_DIAL_POOL_STATUS,
         "lastCallDispositionField": LAST_CALL_DISPOSITION_FIELD,
         "pipelineCrmStatusKeys": list(PIPELINE_CRM_STATUS_KEYS),
+        "prospectTagTypes": [dict(item) for item in PROSPECT_TAG_TYPES],
+        "prospectTagTiers": list(LEAD_TIERS),
+        "prospectTagSampleTowns": list(SAMPLE_TOWNS),
+        "prospectBuyerTypes": [dict(item) for item in BUYER_TYPE_OPTIONS],
         "settingKeys": list(SETTING_KEYS),
         "secretInputs": [dict(item) for item in SECRET_INPUTS],
         "marketingTouchesField": MARKETING_TOUCHES_FIELD,

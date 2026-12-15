@@ -179,7 +179,9 @@ LEAD_KEYS = (
     "company",
     "contact_name",
     "decision_maker",
+    "decision_maker_title",
     "phone",
+    "direct_line",
     "alt_phone",
     "email",
     "street",
@@ -223,6 +225,15 @@ LEAD_OPTIONAL_KEYS = (
     "agent_reserved_name",
     "agent_reserved_id",
     "archived_at",
+    "project_name",
+    "expected_turnover_date",
+    "scope_notes",
+    "town",
+    "buyer_type",
+    "next_action",
+    "next_action_date",
+    "next_action_time",
+    "pipeline_status",
 )
 
 CALL_LOG_ENTRY_KEYS = (

@@ -32,7 +32,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@twilio/voice-sdk@2.18.5/dist/twilio.min.js" defer></script>
   <script type="module" src="main.js"></script>
-</head>
+<script type="application/json" id="vocabulary">{"statuses":[{"key":"new","label":"New","color":"--muted","className":"neutral"},{"key":"agent_use","label":"Agent use","color":"--muted","className":"neutral"},{"key":"dialed","label":"Callback (timer)","color":"--callback","className":"callback"},{"key":"moved_up","label":"Moved up (qualified)","color":"--blue","className":"info"},{"key":"disqualified","label":"Disqualified","color":"--red","className":"negative"}],"crmStatusKeys":["new","agent_use","dialed","moved_up","disqualified"],"userSelectableCrmStatusKeys":["new","dialed","moved_up","disqualified"],"crmStatusLabels":{"new":"New","agent_use":"Agent use","dialed":"Callback (timer)","moved_up":"Moved up (qualified)","disqualified":"Disqualified"},"agentUseStatus":"agent_use","agentReservedNameField":"agent_reserved_name","agentReservedIdField":"agent_reserved_id","neverDialStatuses":["moved_up","disqualified"],"dialPoolStatuses":["new"],"dialPoolStatusLabels":{"new":"New","callbacks":"Callbacks"},"defaultDialPoolStatus":"new","dialBusinessTypeOptions":[{"key":"pest control","label":"Pest control"},{"key":"hvac","label":"HVAC"}],"dispositions":{"callback":"dialed","follow_up":"dialed","no_answer":"dialed","busy":"dialed","voicemail":"dialed","call_later":"dialed","moved_up":"moved_up","send_info":"moved_up","qualified":"moved_up","site_walk_booked":"moved_up","booked":"moved_up","quote_sent":"moved_up","disqualified":"disqualified","wrong_number":"disqualified","not_interested":"disqualified","do_not_call":"disqualified"},"outcomeMetric":{"new":"dials","dialed":"call_later","moved_up":"interested","disqualified":"disqualified","contact_engaged":"interested","qualified":"interested","booked":"booked","proposal_sent":"interested","closed":"disqualified"},"defaultOutcomeMetric":"disqualified","metricKeys":["booked","call_later","connected","disqualified","interested","dials","failed","talk_seconds","voicemail"],"callOutcomes":[{"key":"not_interested","label":"Disqualified"},{"key":"gatekeeper","label":"Gatekeeper"},{"key":"send_info","label":"Send info"},{"key":"callback","label":"Callback"},{"key":"booked","label":"Booked"}],"performanceRanges":["day","week","month"],"defaultPerformanceRange":"week","conversationMinSeconds":30,"defaultDailyConversationGoal":30,"defaultDailyTalkGoalMinutes":60,"heatmapUnlockDials":100,"heatmapMinBucketDials":10,"stages":["idle","dialing","ringing","connected","wrapup","paused"],"callStates":["creating","calling agent","ringing","live","cancelled","ended","skipped"],"timezones":{"Eastern":"America/New_York","Central":"America/Chicago","Mountain":"America/Denver","Pacific":"America/Los_Angeles","Alaska":"America/Anchorage","Hawaii":"Pacific/Honolulu"},"callbackStatusHours":4,"pipelineSteps":[{"key":"new","label":"New","wait_hours":0,"hint":"Imported from Lead Engine, not reached yet","lifecycle":"1 Lead"},{"key":"right_person","label":"Right person","wait_hours":0,"hint":"You've confirmed who decides on the final clean","lifecycle":"1 Lead"},{"key":"timing_known","label":"Timing known","wait_hours":0,"hint":"You know the next turnover date","lifecycle":"2 Conversation"},{"key":"walk_booked","label":"Walk booked","wait_hours":0,"hint":"A date and time are agreed","lifecycle":"3 Site walk"},{"key":"quoted","label":"Quoted","wait_hours":0,"hint":"The written quote is sent","lifecycle":"4 Estimate and quote"},{"key":"won","label":"Won","wait_hours":0,"hint":"Signed and the deposit is invoiced","lifecycle":"5 Contract and deposit"},{"key":"scheduled","label":"Scheduled","wait_hours":0,"hint":"Crew and dates confirmed","lifecycle":"6 Schedule and mobilize"},{"key":"done","label":"Done","wait_hours":0,"hint":"Cleaned, inspected, invoiced, paid, followed up","lifecycle":"7\u201310 Clean to paid"},{"key":"lost_not_a_fit","label":"Lost / Not a fit","wait_hours":0,"hint":"They said no, or they never buy cleaning","lifecycle":""}],"pipelineStatuses":[{"key":"new","label":"New","order":1,"lifecycle":"1 Lead","hint":"Imported from Lead Engine, not reached yet"},{"key":"right_person","label":"Right person","order":2,"lifecycle":"1 Lead","hint":"You've confirmed who decides on the final clean"},{"key":"timing_known","label":"Timing known","order":3,"lifecycle":"2 Conversation","hint":"You know the next turnover date"},{"key":"walk_booked","label":"Walk booked","order":4,"lifecycle":"3 Site walk","hint":"A date and time are agreed"},{"key":"quoted","label":"Quoted","order":5,"lifecycle":"4 Estimate and quote","hint":"The written quote is sent"},{"key":"won","label":"Won","order":6,"lifecycle":"5 Contract and deposit","hint":"Signed and the deposit is invoiced"},{"key":"scheduled","label":"Scheduled","order":7,"lifecycle":"6 Schedule and mobilize","hint":"Crew and dates confirmed"},{"key":"done","label":"Done","order":8,"lifecycle":"7\u201310 Clean to paid","hint":"Cleaned, inspected, invoiced, paid, followed up"},{"key":"lost_not_a_fit","label":"Lost / Not a fit","order":9,"lifecycle":"","hint":"They said no, or they never buy cleaning"}],"quoteLostReasons":["Price","Timing","Went with another sub","No response","Other"],"defaultPipelineStatus":"new","siteWalkBookedDisposition":"site_walk_booked","movedUpDisposition":"moved_up","pipelineFirstStep":"new","pipelineNewStep":"new","pipelineNoAnswerStep":"new","pipelineFollowUpStep":"new","pipelineBookedStep":"walk_booked","pipelineDialedStep":"new","pipelineSendInfoStep":"new","callbackDialPoolStatus":"callbacks","lastCallDispositionField":"last_call_disposition","pipelineCrmStatusKeys":[],"prospectTagTypes":[{"key":"tier","label":"Tier","field":"lead_tier"},{"key":"town","label":"Town","field":"town"},{"key":"buyer_type","label":"Buyer type","field":"buyer_type"}],"prospectTagTiers":["A","B","C","D"],"prospectTagSampleTowns":["Suffield","Enfield","Windsor","Agawam","Springfield","Hartford","Westfield","Longmeadow"],"prospectBuyerTypes":[{"key":"owner_builder","label":"Owner-builder"},{"key":"pm","label":"PM"},{"key":"super","label":"Super"},{"key":"estimator","label":"Estimator"}],"settingKeys":["PIPELINE_CUSTOM_STEPS_JSON","SESSION_GOAL","CONVERSATION_THRESHOLD_SECONDS","AUTO_ADVANCE_DELAY_SECONDS","SOUNDS_ENABLED","SOUND_VOLUME","BREAK_NUDGE_MINUTES","CALLING_START_HOUR","CALLING_END_HOUR","OPENING_SCRIPT","AI_AGENT_POOLS_JSON","AI_AGENT_PLAYBOOKS_JSON","AI_BRIDGE_WSS_URL","AI_BRIDGE_APP_URL","AI_BRIDGE_SECRET","AI_BRIDGE_EMBEDDED","AI_BRIDGE_HOST","AI_BRIDGE_PORT","CARTESIA_API_KEY","CARTESIA_VOICE_ID","CARTESIA_TTS_MODEL","OPENAI_API_KEY","AI_LLM_MODEL","AI_VOICEMAIL_DROP","AI_VOICEMAIL_MESSAGE","DAILY_GOAL_MINUTES","DAILY_CONVERSATION_GOAL","DAILY_GOAL_WEEKLY_STEP_MINUTES","DAILY_GOAL_ANCHOR","ACTIVITY_EXPORT_TIMEZONE"],"secretInputs":[{"id":"authTokenInput","label":"auth token"},{"id":"apiSecretInput","label":"API key secret"},{"id":"aiBridgeSecretInput","label":"bridge secret"},{"id":"openaiKeyInput","label":"OpenAI key"},{"id":"cartesiaKeyInput","label":"Cartesia key"}],"marketingTouchesField":"Marketing touches","callScriptIndustries":[{"key":"daycare","label":"Daycare"},{"key":"dental","label":"Dental"},{"key":"general","label":"General"},{"key":"legal","label":"Legal"},{"key":"medical","label":"Medical"}],"callScriptProspectTypes":[{"key":"decision_maker","label":"Decision maker"},{"key":"gatekeeper","label":"Gatekeeper"}],"callScriptVariations":[{"key":1,"label":"Variation 1"},{"key":2,"label":"Variation 2"},{"key":3,"label":"Variation 3"}],"defaultCallScriptIndustry":"daycare","defaultCallScriptProspectType":"decision_maker","defaultCallScriptVariation":1,"defaultCallScriptBody":"NOTE: Before you dial, check that first name, practice type, town and both walkthrough slots are filled in (red = missing).\n\n## 1. Opener\nNOTE: Say this as soon as they say hello.\nSAY: Hi {{first_name}}, it's {{rep_name}} with {{company_name}}. I'll be straight with you: this is a cold call, and I know it's your cell. Give me 20 seconds, and then you tell me if it's worth talking?\nPAUSE: Most people say \"go ahead.\"\n\n## 2. Reason and problem question\nSAY: We clean {{practice_type}}s around {{city}}. A common problem for practices is the front desk wiping down and restocking before patients come in because the night crew missed it. When that ever happens in your office, like you come in to see a dirty counter from the night before, who's usually tasked with wiping it down?\nIF: \"The front desk,\" \"my staff\" or \"me\"\n  SAY: So your team ends up covering for the crew.\n  GO: 3\nIF: \"We don't have a crew, we clean it ourselves\"\n  SAY: Got it. How's that working for your team?\n  GO: 3\nIF: \"I call the cleaning company\"\n  SAY: How often does that happen?\n  NOTE: Regularly \u2192 step 3. Rarely \u2192 use the next branch.\n  GO: 3\nIF: \"That doesn't really happen\" or \"the crew handles it\"\n  SAY: Good, that's rare. Is your team still doing any of the cleanup, like restrooms, the waiting room or trash?\n  NOTE: If yes \u2192 step 3. If no \u2192 read the line below and end the call.\n  SAY: Then they're doing their job. Mind if I check back in six months?\n  END: No pain\n  LOG: 6-month follow-up\n\n## 3. Open to change\nSAY: How's that sitting with you? Livable, or something you'd fix if it were easy?\nGO: 4\n\n## 4. Authority\nSAY: If you did change crews, is that your call, or does it go through the doctor, the partners or corporate?\nIF: \"It's my call\"\n  GO: 5\nIF: Shared with a doctor or partner\n  NOTE: Book a time when both can be there.\n  GO: 5\nIF: Someone else entirely\n  SAY: Who handles it? I'll reach out to them directly.\n  END: No authority\n  LOG: New contact's name and email\n\n## 5. Ready to switch now\nSAY: Are you month-to-month, or on a contract? Do you know what notice it needs?\nIF: Month-to-month, 30-day notice or less, or the contract ends within about 30 days\n  NOTE: Ask the switch question below.\nIF: \"Not sure what notice it needs\"\n  SAY: Can you check today? If it's 30 days or less, I'll hold {{slot_1}} for you.\n  NOTE: Don't book yet.\n  END: Checking contract\n  LOG: Callback in 1\u20132 days\nIF: Longer than 30 days with no early exit\n  SAY: When's it up? I'll call you 30 days before so you've got a number ready.\n  END: Under contract\n  LOG: Contract end date; callback 30 days before\nSAY: If you liked what you saw and the number made sense, would you be open to switching right away? We handle the transition, so you're not paying for two crews.\nIF: \"Yes,\" \"yes, if the price is right,\" or \"probably, depends what you find\"\n  GO: 6\nIF: \"We'd wait until the contract's up\"\n  SAY: No problem. I'll call you 30 days before it ends.\n  END: Waiting for contract end\n  LOG: Contract end date; callback 30 days before\nIF: \"We'd have to think about switching\"\n  SAY: Totally fair. When would you know?\n  END: Thinking it over\n  LOG: Callback on the date they give\nRULE: Book only when both answers pass: they can switch within about 30 days, and they say yes to switching right away.\n\n## 6. Ask for the walkthrough\nSAY: Then it's worth 10 minutes. I'll walk the space, note what's being missed, and leave you a real number. I've got {{slot_1}} or {{slot_2}}. Which is better?\nIF: Neither time works\n  SAY: What does your week look like, before open or after close?\nGO: 7\n\n## 7. Lock it in and end the call\nSAY: Great: {{?day}} at {{?time}}, at your office on {{street}}. What's the best email for the invite? Anything I should know about parking or how to get in? Perfect, see you {{?day}}.\nNOTE: Hang up first, then book it on the owner's calendar.\nEND: Walkthrough booked\nLOG: Day, time, email, parking or entry notes\n\n## Objections\nOBJ: \"How'd you get this number?\" || It's listed with your practice's contact info in a business database we use. If you'd rather I not call your cell, I'll take it off right now.\nOBJ: \"I'm with a patient\" || No problem. I'll try you at {{?time}}. Does that work?\nOBJ: \"How much?\" || It depends on square footage and exam rooms, and I'd rather not guess wrong. Ten minutes on site and you'll have a real number: {{slot_1}} or {{slot_2}}?\nOBJ: \"Send me something\" || Will do. What's the best email? It's tough to price without seeing the space, though. Worth 10 minutes {{?day}} morning?\nOBJ: \"Not interested\" || Understood. Is it the timing, or are you set on cleaning for now? *One probe only, then:* Thanks, {{first_name}}. Have a good one.\n"}</script></head>
 <body>
   <div id="loginGate" class="login-gate" hidden>
     <div class="login-card">
@@ -82,12 +82,14 @@
         <button id="signOutButton" class="side-link" type="button" hidden>Sign out</button>
       </div>
     </nav>
+
     <main>
       <section id="crmView" class="view active-view" aria-labelledby="pageTitle">
         <header class="page-heading">
           <h1 id="pageTitle" class="page-title">Dialer</h1>
           <button id="headingImportButton" class="button button-secondary heading-import-button" type="button" hidden>Import CSV</button>
         </header>
+
         <div class="dashboard-stack">
           <div class="dashboard-top-row">
             <section id="dialerTabPanel" class="dialer-run-panel dialer-workspace dashboard-tab-panel" role="tabpanel" aria-labelledby="dialerTabButton liveTitle" tabindex="0">
@@ -99,10 +101,12 @@
                   <div id="callerIdLine" class="caller-id-line" hidden>Caller ID <span></span></div>
                   <div class="dialer-pool-filter"><select id="dialerPoolStatusFilter" class="dialer-pool-status-select" aria-label="Dial prospects with CRM status"></select><select id="dialerBusinessTypeFilter" class="dialer-business-type-select" aria-label="Dial prospects by industry"></select><div class="caller-id-queue-menu" id="dialerCallerIdQueueMenu"><button id="dialerCallerIdQueueButton" class="caller-id-queue-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="dialerCallerIdQueuePanel" aria-label="Simultaneous prospect calls"><span id="dialerCallerIdQueueSummary" class="caller-id-queue-summary">1 line</span></button><div id="dialerCallerIdQueuePanel" class="caller-id-queue-panel" role="menu" aria-labelledby="dialerCallerIdQueueButton" hidden><p class="parallel-lines-caption form-footnote">Caller IDs still rotate automatically. Choose how many prospects to dial at once (up to your Twilio numbers).</p><ul id="dialerCallerIdQueueList" class="caller-id-queue-list parallel-lines-list"></ul></div></div></div>
                 </div>
+
                 <section class="queue-strip" aria-label="Call queue">
                   <div id="activeCall" class="power-lines"></div>
                 </section>
                 <p id="dialerIssueLede" class="issue-lede">Three lines dial at once. The first answer stays on the line.</p>
+
                 <div class="session-momentum" aria-label="Current session progress">
                   <div class="session-goal">
                     <div><span>Session</span><strong id="sessionGoalLabel">0 / 20 conversations</strong><span id="sessionHalfway" class="session-halfway" hidden>Halfway</span><p id="sessionStreak" class="session-streak" hidden></p></div>
@@ -112,14 +116,17 @@
                 </div>
                 <div id="dialerMessage" class="dialer-message" role="status" hidden></div>
                 <h2 id="liveTitle" class="visually-hidden">Call desk</h2>
+
                 <div class="dialer-controls" data-controls="idle">
                   <button id="startButton" class="button button-primary" type="button"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.8v8.4L13 8 6 3.8Z"/></svg>Start dialing<kbd>Space</kbd></button>
                   <button id="stopButton" class="button button-quiet" type="button" disabled hidden>Stop</button>
                 </div>
+
                 <section class="crm-status" aria-labelledby="crmStatusLabel">
                   <div class="outcome-label" id="crmStatusLabel">CRM status <span id="crmStatusTarget"></span></div>
                   <div id="crmStatusButtons" class="outcome-buttons crm-outcome-buttons" role="group" aria-label="CRM status"></div>
                 </section>
+
                 <section id="callStage" class="call-stage" data-stage="idle" aria-live="off" tabindex="0" aria-label="Call stage"></section>
                 <section id="arcadeViewport" class="arcade-viewport" aria-label="Call feedback" aria-live="off" hidden>
                   <div class="arcade-reels" aria-hidden="true">
@@ -136,6 +143,7 @@
                 <div id="advanceControls" class="advance-controls" hidden>
                   <p id="autoAdvance" class="auto-advance" hidden></p>
                 </div>
+
               <details id="callMonitorDisclosure" class="call-monitor-disclosure" open>
                 <summary class="call-monitor-summary">
                   <span id="callMonitorTitle" class="call-monitor-title">Activity</span>
@@ -231,6 +239,7 @@
     </header>
     <div id="aiDialerAgent-fleetGrid" class="ai-agent-fleet-grid" role="list" aria-label="AI dialer agents"></div>
   </div>
+
   <div class="ai-call-center-detail" id="aiDialerAgent-detailView" hidden>
     <header class="ai-agent-detail-head">
       <button type="button" id="aiDialerAgent-backToFleet" class="button button-quiet ai-back-fleet">← All agents</button>
@@ -244,9 +253,11 @@
       </div>
       <p id="aiDialerAgent-slotNotice" class="ai-slot-notice" hidden>This seat is a preview slot — only the live-line agent runs your Twilio session today.</p>
     </header>
+
     <div class="ai-workspace" id="aiDialerAgent-workspace">
       <div class="ai-workspace-tabbar" role="tablist" aria-label="Agent workspace" id="aiDialerAgent-workspaceTablist"></div>
       <div class="ai-workspace-panels" id="aiDialerAgent-workspacePanels">
+
         <section
           class="ai-workspace-panel"
           id="aiDialerAgent-panel-desk"
@@ -282,6 +293,7 @@
                 </details>
               </section>
             </aside>
+
             <section class="ai-live-console" aria-label="Live conversation">
               <div class="ai-live-console-head">
                 <h3 class="ai-panel-label">Live conversation</h3>
@@ -290,6 +302,7 @@
                   <button type="button" id="aiDialerAgent-listenInButton" class="button button-quiet ai-listen-in" disabled>Listen in</button>
                 </div>
               </div>
+
               <div class="ai-live-viewport">
                 <div id="aiDialerAgent-chatTranscript" class="ai-chat-thread" role="log" aria-live="polite" aria-label="Live call transcript">
                   <p class="transcript-empty">Conversation appears here as agent and prospect speak.</p>
@@ -299,12 +312,14 @@
                   <output id="aiDialerAgent-prospectAudioLevel" class="visually-hidden">0%</output>
                 </div>
               </div>
+
               <details class="activity-log-disclosure ai-activity-log">
                 <summary class="monitor-subheading"><span>Recent activity</span><span id="aiDialerAgent-activityCount">0 events</span></summary>
                 <ol id="aiDialerAgent-activityLog" class="activity-log" aria-label="Recent web, API, and call events"><li class="monitor-empty">Waiting for dialer activity.</li></ol>
               </details>
             </section>
           </div>
+
           <section class="ai-today-board" aria-labelledby="aiDialerAgent-todayDialsCaption">
             <h3 id="aiDialerAgent-todayDialsCaption" class="ai-panel-label">Prospects dialed today</h3>
             <div class="ai-today-table-wrap">
@@ -323,6 +338,7 @@
             </div>
           </section>
         </section>
+
         <section
           class="ai-workspace-panel"
           id="aiDialerAgent-panel-playbook"
@@ -346,6 +362,7 @@
             ></textarea>
           </form>
         </section>
+
         <section
           class="ai-workspace-panel ai-sandbox-panel"
           id="aiDialerAgent-panel-sandbox"
@@ -364,6 +381,7 @@
               <button type="button" id="aiDialerAgent-sandboxStopButton" class="button button-quiet" disabled hidden>Stop</button>
             </div>
           </header>
+
           <fieldset class="ai-sandbox-mode" id="aiDialerAgent-sandboxModeFieldset" aria-label="Sandbox interaction mode">
             <legend class="ai-sandbox-mode-legend">Mode</legend>
             <label class="ai-sandbox-mode-option">
@@ -375,6 +393,7 @@
               <span>Text chat (agent still speaks)</span>
             </label>
           </fieldset>
+
           <section class="ai-sandbox-audio-test" id="aiDialerAgent-sandboxAudioTest" aria-label="Mic level and headphone check only">
             <h4 class="ai-sandbox-audio-title">Mic level check (not the sandbox call)</h4>
             <p class="ai-sandbox-hint">Use this before Start to confirm input volume and headphones. It does not talk to the agent.</p>
@@ -387,6 +406,7 @@
             <audio id="aiDialerAgent-sandboxTestPlayback" class="ai-sandbox-test-playback" hidden controls></audio>
           </section>
           <audio id="aiDialerAgent-sandboxAgentPlayback" class="ai-sandbox-agent-playback" hidden autoplay playsinline></audio>
+
           <div class="ai-live-viewport ai-sandbox-viewport">
             <div id="aiDialerAgent-sandboxTranscript" class="ai-chat-thread" role="log" aria-live="polite" aria-label="Sandbox transcript">
               <p class="transcript-empty">Start the sandbox to rehearse with the agent.</p>
@@ -409,7 +429,31 @@
       </div>
     </div>
   </div>
+
+  <dialog id="aiDialerAgent-createDialog" class="ai-agent-create-dialog">
+    <form id="aiDialerAgent-createForm" class="ai-agent-create-form" method="dialog">
+      <h3 class="ai-agent-create-title">New agent seat</h3>
+      <label class="form-field"><span>Name</span><input id="aiDialerAgent-createName" name="name" autocomplete="off" required maxlength="80" placeholder="e.g. Sam"></label>
+      <label class="form-field"><span>Role</span><input id="aiDialerAgent-createTitle" name="title" autocomplete="off" maxlength="120" placeholder="Appointment setter"></label>
+      <div class="ai-agent-create-actions">
+        <button type="button" id="aiDialerAgent-createCancel" class="button button-quiet">Cancel</button>
+        <button type="submit" class="button button-primary">Create</button>
+      </div>
+    </form>
+  </dialog>
 </section>
+<dialog id="sessionSummaryDialog" class="session-summary-dialog" aria-labelledby="sessionSummaryTitle">
+      <section class="session-summary-content">
+        <div class="dialog-heading"><div><div class="eyebrow">SESSION COMPLETE</div><h2 id="sessionSummaryTitle">Your call session</h2></div><button id="closeSessionSummary" class="dialog-close" type="button" aria-label="Close summary">×</button></div>
+        <p id="sessionSummaryDuration" class="summary-duration"></p>
+        <div id="sessionSummaryStats" class="summary-stats"></div>
+        <p id="sessionComparison" class="session-comparison" hidden></p>
+        <div class="dialog-actions">
+          <button id="exportSessionActivityButton" class="button button-quiet" type="button">Export today&apos;s activity</button>
+          <button id="startNewSession" class="button button-primary" type="button">Start new session</button>
+        </div>
+      </section>
+    </dialog>
             <section id="metricsPanel" class="metrics-panel dialer-run-panel" aria-labelledby="metricsTitle" hidden>
               <div id="performanceTabPanel" class="dashboard-tab-panel performance-tab-panel" role="tabpanel" aria-labelledby="performanceTabButton" hidden>
                 <div class="dialer-document performance-document">
@@ -444,6 +488,7 @@
                       </div>
                     </div>
                   </header>
+
                   <section class="performance-chart-section" aria-labelledby="performanceChartTitle">
                     <div class="performance-chart-toolbar">
                       <h3 id="performanceChartTitle" class="performance-section-label">Activity</h3>
@@ -457,6 +502,7 @@
                     <div id="performanceLineChart" class="line-chart performance-line-chart" role="img" aria-label="Dials, pickups, and booked over time"></div>
                     <p id="performanceChartEmpty" class="performance-chart-empty" role="status" hidden>No activity in this range</p>
                   </section>
+
                   <section class="performance-export-activity" id="performanceActivityExport" aria-label="Export activity CSV">
                     <h3 class="performance-section-label">Protocol tracker export</h3>
                     <div class="performance-export-row">
@@ -471,6 +517,7 @@
                       <button type="button" class="button button-primary" data-activity-export>Export activity CSV</button>
                     </div>
                   </section>
+
                   <section class="performance-funnel-row" aria-label="Period totals and conversion rates">
                     <article class="performance-funnel-card performance-funnel-card-dials">
                       <span class="performance-funnel-label">Dials</span>
@@ -614,10 +661,20 @@
                 <div class="pipeline-board-toolbar">
                   <div>
                     <h2 id="pipelineViewHeading">Pipeline</h2>
-                    <p class="pipeline-board-lede">Ten-step job lifecycle. Cards follow each prospect's pipeline status; drag to advance when appropriate, or change status in CRM.</p>
+                    <p class="pipeline-board-lede">Nine-column lifecycle from first touch through paid. Drag cards when a stage is earned, or change status in CRM. Card fields can be filled anytime.</p>
                   </div>
                   <span id="pipelineBoardSummary" class="pool-table-summary" aria-live="polite">0 on board</span>
                 </div>
+                <datalist id="pipeline-town-suggestions">
+                  <option value="Suffield"></option>
+                  <option value="Enfield"></option>
+                  <option value="Windsor"></option>
+                  <option value="Agawam"></option>
+                  <option value="Springfield"></option>
+                  <option value="Hartford"></option>
+                  <option value="Westfield"></option>
+                  <option value="Longmeadow"></option>
+                </datalist>
                 <div id="pipelineBoard" class="pipeline-board" role="list"></div>
                 <details id="pipelineArchivePanel" class="pipeline-archive-panel">
                   <summary>Disqualified &amp; wrong number <span id="pipelineArchiveSummary" class="pipeline-archive-summary"></span></summary>
@@ -634,7 +691,7 @@
                 </details>
                 <div id="pipelineBoardEmpty" class="empty-state pipeline-board-empty" hidden>
                   <h2>No prospects on the pipeline yet</h2>
-                  <p>Imported prospects start in Lead unless the CSV includes a pipeline status column.</p>
+                  <p>Imported prospects start in New unless the CSV includes a pipeline status column.</p>
                 </div>
               </section>
             </div><div id="workflowTabPanel" class="dashboard-tab-panel workflow-tab-panel" role="tabpanel" aria-labelledby="workflowTabButton" hidden>
@@ -656,6 +713,7 @@
       <div id="workflowWorld" class="workflow-world">
       <svg id="workflowEdges" class="workflow-edges" aria-hidden="true"></svg>
       <div id="workflowNodeLayer" class="workflow-node-layer">
+
         <article class="workflow-node workflow-node--source" data-workflow-node="prospect-list">
           <header class="workflow-node-header">
             <span class="workflow-node-tag">Source</span>
@@ -667,6 +725,7 @@
           </div>
           <span class="workflow-socket workflow-socket-out" data-socket="out" title="Output"></span>
         </article>
+
         <article class="workflow-node workflow-node--lookup" data-workflow-node="phone-lookup">
           <header class="workflow-node-header">
             <span class="workflow-node-tag">Twilio lookup</span>
@@ -699,6 +758,7 @@
           <span class="workflow-socket workflow-socket-in" data-socket="in"></span>
           <span class="workflow-socket workflow-socket-out" data-socket="out"></span>
         </article>
+
         <article class="workflow-node workflow-node--format" data-workflow-node="format-org">
           <header class="workflow-node-header">
             <span class="workflow-node-tag workflow-node-tag--green">Organization</span>
@@ -714,6 +774,7 @@
           <span class="workflow-socket workflow-socket-in" data-socket="in"></span>
           <span class="workflow-socket workflow-socket-out" data-socket="out"></span>
         </article>
+
         <article class="workflow-node workflow-node--pool" data-workflow-node="caller-pool">
           <header class="workflow-node-header">
             <span class="workflow-node-tag">Queue</span>
@@ -726,6 +787,7 @@
           <span class="workflow-socket workflow-socket-in" data-socket="in"></span>
           <span class="workflow-socket workflow-socket-out" data-socket="out"></span>
         </article>
+
         <article class="workflow-node workflow-node--group workflow-node--office" data-workflow-node="digital-office">
           <header class="workflow-node-header">
             <span class="workflow-node-tag workflow-node-tag--green">Agentic</span>
@@ -742,6 +804,7 @@
           <span class="workflow-socket workflow-socket-out workflow-socket--sync" data-socket="out-sync" title="Agent activity → Pipeline"></span>
           <span class="workflow-socket workflow-socket-in workflow-socket--sync" data-socket="in-sync" title="Pipeline → office"></span>
         </article>
+
         <article class="workflow-node workflow-node--pipeline" data-workflow-node="pipeline">
           <header class="workflow-node-header">
             <span class="workflow-node-tag">CRM</span>
@@ -804,11 +867,64 @@
           <span class="workflow-socket workflow-socket-in workflow-socket--sync" data-socket="in-sync" title="Digital office → pipeline"></span>
           <span class="workflow-socket workflow-socket-out workflow-socket--sync" data-socket="out-sync" title="Pipeline → office"></span>
         </article>
+
       </div>
       <svg id="workflowEdgeArrows" class="workflow-edge-arrows" aria-hidden="true"></svg>
       </div>
     </div>
   </div>
+
+  <dialog id="workflowAgentAddDialog" class="workflow-agent-dialog workflow-office-add-dialog">
+    <div class="workflow-agent-dialog-form">
+      <h3>Add agent to office</h3>
+      <p class="workflow-hint">Import a copy from AI Dialer Agent or create a new fleet seat.</p>
+      <div class="workflow-office-add-choices">
+        <button type="button" id="workflowOfficeImportBtn" class="button button-secondary">Import existing agent</button>
+        <button type="button" id="workflowOfficeCreateBtn" class="button button-primary">Create new agent</button>
+      </div>
+      <div class="workflow-agent-dialog-actions">
+        <button type="button" id="workflowOfficeAddCancel" class="button button-quiet">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="workflowAgentImportDialog" class="workflow-agent-dialog workflow-office-import-dialog">
+    <form method="dialog" class="workflow-agent-dialog-form">
+      <h3>Import existing agent</h3>
+      <p class="workflow-hint">Adds a workflow seat linked to that agent profile — no new profile is created.</p>
+      <div id="workflowOfficeImportList" class="workflow-office-import-list" role="list"></div>
+      <div class="workflow-agent-dialog-actions">
+        <button class="button button-quiet" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="workflowAgentSettingsDialog" class="workflow-agent-dialog">
+    <form method="dialog" class="workflow-agent-dialog-form">
+      <h3 id="workflowAgentDialogTitle">Agent desk</h3>
+      <p class="workflow-hint">Same controls as the AI Dialer Agent desk — preview layout only.</p>
+      <label class="workflow-field">
+        <span>Agent name</span>
+        <input type="text" id="workflowAgentDialogName" value="Agent" disabled>
+      </label>
+      <label class="workflow-field">
+        <span>Concurrent lines</span>
+        <select disabled aria-disabled="true"><option selected>3 lines</option><option>1 line</option></select>
+      </label>
+      <label class="workflow-field">
+        <span>Pool claim</span>
+        <select disabled aria-disabled="true"><option>From main caller pool</option></select>
+      </label>
+      <div class="workflow-agent-dialog-prompt">
+        <span>Playbook prompt</span>
+        <textarea rows="6" disabled aria-disabled="true" placeholder="Agent qualification script…"></textarea>
+      </div>
+      <div class="workflow-agent-dialog-actions">
+        <button class="button button-quiet" value="cancel">Close</button>
+        <button class="button button-primary" type="button" disabled>Save (soon)</button>
+      </div>
+    </form>
+  </dialog>
 </div><div id="dialsTabPanel" class="dashboard-tab-panel pool-tab-panel" role="tabpanel" aria-labelledby="dialsTabButton" hidden>
                 <section class="pool-table-panel" aria-label="Total dials">
                   <div class="pool-table-toolbar">
@@ -919,8 +1035,34 @@
           </div>
         </div>
       </section>
+
     </main>
-        <section id="activityTabPanel" class="dashboard-tab-panel activity-tab-panel" role="tabpanel" aria-labelledby="activityTabButton" tabindex="-1" hidden>
+<dialog id="addProspectDialog" class="add-prospect-dialog" aria-labelledby="addProspectTitle">
+      <form id="addProspectForm">
+        <div class="dialog-heading"><div><div class="eyebrow">PROSPECT</div><h2 id="addProspectTitle">Add prospect</h2></div><button id="closeAddProspect" class="dialog-close" type="button" aria-label="Close add prospect">×</button></div>
+        <div id="addProspectFields"></div>
+        <p id="addProspectError" class="form-footnote add-prospect-error" hidden></p>
+        <div class="dialog-actions"><button id="cancelAddProspect" class="button button-quiet" type="button">Cancel</button><button id="saveAddProspect" class="button button-primary" type="submit">Add prospect</button></div>
+      </form>
+    </dialog><dialog id="leadDetailDialog" class="lead-detail-dialog">
+      <section class="lead-detail-content" aria-labelledby="leadDetailTitle">
+        <div class="dialog-heading">
+          <div><div class="eyebrow">LEAD</div><h2 id="leadDetailTitle">Lead</h2><p id="leadDetailMeta" class="lead-detail-meta"></p></div>
+          <button id="closeLeadDetail" class="dialog-close" type="button" aria-label="Close lead detail">×</button>
+        </div>
+        <div id="leadDetailPipeline" class="lead-detail-pipeline"></div>
+        <div id="leadDetailActions" class="lead-detail-actions"></div>
+        <div class="lead-detail-walk">
+          <h3>Walk history</h3>
+          <div id="leadDetailWalkHistory"></div>
+        </div>
+      </section>
+    </dialog><dialog id="transcriptDialog" class="transcript-dialog">
+      <section class="transcript-dialog-content" aria-labelledby="transcriptDialogTitle">
+        <div class="dialog-heading"><div><div class="eyebrow">CALL RECORD</div><h2 id="transcriptDialogTitle">Call transcript</h2><p id="transcriptDialogMeta" class="transcript-dialog-meta"></p></div><div class="transcript-dialog-actions"><button id="downloadTranscriptButton" class="button button-secondary" type="button">Download .txt</button><button id="closeTranscript" class="dialog-close" type="button" aria-label="Close transcript">×</button></div></div>
+        <div id="transcriptDialogBody" class="transcript-dialog-body"></div>
+      </section>
+    </dialog>        <section id="activityTabPanel" class="dashboard-tab-panel activity-tab-panel" role="tabpanel" aria-labelledby="activityTabButton" tabindex="-1" hidden>
           <div class="page-heading">
             <h1 class="page-title">Daily Activity Log</h1>
             <p class="page-lead">Your outbound calls, callbacks and site walks by Eastern day.</p>
@@ -949,6 +1091,7 @@
             </table>
           </div>
         </section>
+
         <section id="activityDayPanel" class="dashboard-tab-panel activity-day-panel" hidden>
           <div class="activity-day-header">
             <a href="/activity" id="activityDayBack" class="button button-quiet">← Daily Activity Log</a>
@@ -974,57 +1117,18 @@
               <tbody id="activityDayActionsBody"></tbody>
             </table>
           </div>
-        </section>
+        </section>    
     <canvas id="arcadeParticles" class="arcade-particles" aria-hidden="true"></canvas>
+
+    
+
+    
+
+    
+
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  </div></body>
-</html>
-<dialog id="addProspectDialog" class="add-prospect-dialog" aria-labelledby="addProspectTitle">
-      <form id="addProspectForm">
-        <div class="dialog-heading"><div><div class="eyebrow">PROSPECT</div><h2 id="addProspectTitle">Add prospect</h2></div><button id="closeAddProspect" class="dialog-close" type="button" aria-label="Close add prospect">×</button></div>
-        <div id="addProspectFields"></div>
-        <p id="addProspectError" class="form-footnote add-prospect-error" hidden></p>
-        <div class="dialog-actions"><button id="cancelAddProspect" class="button button-quiet" type="button">Cancel</button><button id="saveAddProspect" class="button button-primary" type="submit">Add prospect</button></div>
-      </form>
-    </dialog>
-<dialog id="aiDialerAgent-createDialog" class="ai-agent-create-dialog">
-    <form id="aiDialerAgent-createForm" class="ai-agent-create-form" method="dialog">
-      <h3 class="ai-agent-create-title">New agent seat</h3>
-      <label class="form-field"><span>Name</span><input id="aiDialerAgent-createName" name="name" autocomplete="off" required maxlength="80" placeholder="e.g. Sam"></label>
-      <label class="form-field"><span>Role</span><input id="aiDialerAgent-createTitle" name="title" autocomplete="off" maxlength="120" placeholder="Appointment setter"></label>
-      <div class="ai-agent-create-actions">
-        <button type="button" id="aiDialerAgent-createCancel" class="button button-quiet">Cancel</button>
-        <button type="submit" class="button button-primary">Create</button>
-      </div>
-    </form>
-  </dialog>
-<dialog id="leadDetailDialog" class="lead-detail-dialog">
-      <section class="lead-detail-content" aria-labelledby="leadDetailTitle">
-        <div class="dialog-heading">
-          <div><div class="eyebrow">LEAD</div><h2 id="leadDetailTitle">Lead</h2><p id="leadDetailMeta" class="lead-detail-meta"></p></div>
-          <button id="closeLeadDetail" class="dialog-close" type="button" aria-label="Close lead detail">×</button>
-        </div>
-        <div id="leadDetailPipeline" class="lead-detail-pipeline"></div>
-        <div id="leadDetailActions" class="lead-detail-actions"></div>
-        <div class="lead-detail-walk">
-          <h3>Walk history</h3>
-          <div id="leadDetailWalkHistory"></div>
-        </div>
-      </section>
-    </dialog>
-<dialog id="sessionSummaryDialog" class="session-summary-dialog" aria-labelledby="sessionSummaryTitle">
-      <section class="session-summary-content">
-        <div class="dialog-heading"><div><div class="eyebrow">SESSION COMPLETE</div><h2 id="sessionSummaryTitle">Your call session</h2></div><button id="closeSessionSummary" class="dialog-close" type="button" aria-label="Close summary">×</button></div>
-        <p id="sessionSummaryDuration" class="summary-duration"></p>
-        <div id="sessionSummaryStats" class="summary-stats"></div>
-        <p id="sessionComparison" class="session-comparison" hidden></p>
-        <div class="dialog-actions">
-          <button id="exportSessionActivityButton" class="button button-quiet" type="button">Export today&apos;s activity</button>
-          <button id="startNewSession" class="button button-primary" type="button">Start new session</button>
-        </div>
-      </section>
-    </dialog>
-<dialog id="settingsDialog" class="settings-dialog">
+  </div><dialog id="settingsDialog" class="settings-dialog">
       <form id="settingsForm" method="dialog">
         <div class="dialog-heading"><div><div class="eyebrow">ACCOUNT</div><h2>Dialer settings</h2></div><button id="closeSettings" class="dialog-close" type="button" aria-label="Close settings">×</button></div>
 
@@ -1133,59 +1237,5 @@
 
         <div class="dialog-actions"><button id="cancelSettings" class="button button-quiet" type="button">Cancel</button><button class="button button-primary" type="submit">Save settings</button></div>
       </form>
-    </dialog>
-<dialog id="transcriptDialog" class="transcript-dialog">
-      <section class="transcript-dialog-content" aria-labelledby="transcriptDialogTitle">
-        <div class="dialog-heading"><div><div class="eyebrow">CALL RECORD</div><h2 id="transcriptDialogTitle">Call transcript</h2><p id="transcriptDialogMeta" class="transcript-dialog-meta"></p></div><div class="transcript-dialog-actions"><button id="downloadTranscriptButton" class="button button-secondary" type="button">Download .txt</button><button id="closeTranscript" class="dialog-close" type="button" aria-label="Close transcript">×</button></div></div>
-        <div id="transcriptDialogBody" class="transcript-dialog-body"></div>
-      </section>
-    </dialog>
-<dialog id="workflowAgentAddDialog" class="workflow-agent-dialog workflow-office-add-dialog">
-    <div class="workflow-agent-dialog-form">
-      <h3>Add agent to office</h3>
-      <p class="workflow-hint">Import a copy from AI Dialer Agent or create a new fleet seat.</p>
-      <div class="workflow-office-add-choices">
-        <button type="button" id="workflowOfficeImportBtn" class="button button-secondary">Import existing agent</button>
-        <button type="button" id="workflowOfficeCreateBtn" class="button button-primary">Create new agent</button>
-      </div>
-      <div class="workflow-agent-dialog-actions">
-        <button type="button" id="workflowOfficeAddCancel" class="button button-quiet">Cancel</button>
-      </div>
-    </div>
-  </dialog>
-<dialog id="workflowAgentImportDialog" class="workflow-agent-dialog workflow-office-import-dialog">
-    <form method="dialog" class="workflow-agent-dialog-form">
-      <h3>Import existing agent</h3>
-      <p class="workflow-hint">Adds a workflow seat linked to that agent profile — no new profile is created.</p>
-      <div id="workflowOfficeImportList" class="workflow-office-import-list" role="list"></div>
-      <div class="workflow-agent-dialog-actions">
-        <button class="button button-quiet" value="cancel">Cancel</button>
-      </div>
-    </form>
-  </dialog>
-<dialog id="workflowAgentSettingsDialog" class="workflow-agent-dialog">
-    <form method="dialog" class="workflow-agent-dialog-form">
-      <h3 id="workflowAgentDialogTitle">Agent desk</h3>
-      <p class="workflow-hint">Same controls as the AI Dialer Agent desk — preview layout only.</p>
-      <label class="workflow-field">
-        <span>Agent name</span>
-        <input type="text" id="workflowAgentDialogName" value="Agent" disabled>
-      </label>
-      <label class="workflow-field">
-        <span>Concurrent lines</span>
-        <select disabled aria-disabled="true"><option selected>3 lines</option><option>1 line</option></select>
-      </label>
-      <label class="workflow-field">
-        <span>Pool claim</span>
-        <select disabled aria-disabled="true"><option>From main caller pool</option></select>
-      </label>
-      <div class="workflow-agent-dialog-prompt">
-        <span>Playbook prompt</span>
-        <textarea rows="6" disabled aria-disabled="true" placeholder="Agent qualification script…"></textarea>
-      </div>
-      <div class="workflow-agent-dialog-actions">
-        <button class="button button-quiet" value="cancel">Close</button>
-        <button class="button button-primary" type="button" disabled>Save (soon)</button>
-      </div>
-    </form>
-  </dialog>
+    </dialog></body>
+</html>

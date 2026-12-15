@@ -34,14 +34,18 @@ PROSPECT_DB_COLUMNS = (
     "company",
     "contact_name",
     "decision_maker",
+    "decision_maker_title",
     "phone",
+    "direct_line",
     "alt_phone",
     "email",
     "street",
     "city",
     "state",
     "zip",
+    "town",
     "lead_tier",
+    "buyer_type",
     "lead_score",
     "score_reasons",
     "signal",
@@ -73,6 +77,9 @@ PROSPECT_DB_COLUMNS = (
     "next_action_date",
     "next_action_time",
     "next_action_set_manually",
+    "project_name",
+    "expected_turnover_date",
+    "scope_notes",
     "site_walk_at",
     "site_walk_completed_at",
     "quote_sent_at",
@@ -92,14 +99,18 @@ REP_FACING_KEYS = (
     "company",
     "contact_name",
     "decision_maker",
+    "decision_maker_title",
     "phone",
+    "direct_line",
     "alt_phone",
     "email",
     "street",
     "city",
     "state",
     "zip",
+    "town",
     "lead_tier",
+    "buyer_type",
     "lead_score",
     "score_reasons",
     "signal",
@@ -109,6 +120,11 @@ REP_FACING_KEYS = (
     "property_type",
     "hygiene_focus",
     "website",
+    "project_name",
+    "expected_turnover_date",
+    "scope_notes",
+    "town",
+    "buyer_type",
 )
 
 INTERNAL_KEYS = (
@@ -145,7 +161,14 @@ WORKFLOW_KEYS = (
 CAMEL_BY_SNAKE = {
     "contact_name": "contactName",
     "decision_maker": "decisionMaker",
+    "decision_maker_title": "decisionMakerTitle",
+    "direct_line": "directLine",
     "alt_phone": "altPhone",
+    "project_name": "projectName",
+    "expected_turnover_date": "expectedTurnoverDate",
+    "scope_notes": "scopeNotes",
+    "town": "town",
+    "buyer_type": "buyerType",
     "lead_tier": "leadTier",
     "lead_score": "leadScore",
     "score_reasons": "scoreReasons",
@@ -194,6 +217,13 @@ _HEADER_TO_FIELD = {
     "officemanager": "decision_maker",
     "decisionmaker": "decision_maker",
     "dmname": "decision_maker",
+    "decisionmakertitle": "decision_maker_title",
+    "dmtitle": "decision_maker_title",
+    "directline": "direct_line",
+    "projectname": "project_name",
+    "expectedturnoverdate": "expected_turnover_date",
+    "turnoverdate": "expected_turnover_date",
+    "scopenotes": "scope_notes",
     "phone": "phone",
     "phonenumber": "phone",
     "websitephone": "phone",
@@ -214,6 +244,10 @@ _HEADER_TO_FIELD = {
     "postal": "zip",
     "leadtier": "lead_tier",
     "tier": "lead_tier",
+    "town": "town",
+    "leadtown": "town",
+    "buyertype": "buyer_type",
+    "buyer": "buyer_type",
     "leadscore": "lead_score",
     "scorereasons": "score_reasons",
     "signal": "signal",
@@ -260,6 +294,17 @@ def map_csv_header(label: str) -> str | None:
     return None
 
 
+_PIPELINE_CARD_FIELD_DEFAULTS = {
+    "decision_maker_title": "",
+    "direct_line": "",
+    "project_name": "",
+    "expected_turnover_date": None,
+    "scope_notes": "",
+    "town": "",
+    "buyer_type": "",
+}
+
+
 def normalize_legacy_lead(lead: dict) -> dict:
     if not isinstance(lead, dict):
         return lead
@@ -268,6 +313,9 @@ def normalize_legacy_lead(lead: dict) -> dict:
         lead["decision_maker"] = legacy
     if "office_manager" in lead:
         del lead["office_manager"]
+    for key, default in _PIPELINE_CARD_FIELD_DEFAULTS.items():
+        if key not in lead or lead.get(key) is None:
+            lead[key] = default if default is not None else ""
     return lead
 
 
@@ -336,7 +384,7 @@ def row_from_db(record: dict) -> dict:
     if str(disp_field or "") == "booked":
         lead["last_call_disposition"] = SITE_WALK_BOOKED_DISPOSITION
     lead["days_since_signal"] = days_since_signal(lead)
-    return lead
+    return normalize_legacy_lead(lead)
 
 
 _SKIP_DB_WRITE = frozenset({"days_since_signal"})

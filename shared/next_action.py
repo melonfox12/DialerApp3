@@ -14,16 +14,15 @@ NEXT_BUSINESS_MORNING = time(9, 0)
 DEFAULT_PAYMENT_TERMS_DAYS = 30
 
 NEXT_ACTION_TEXT = {
-    "lead": "Book the site walk",
-    "site_walk_booked": "Do the walk and write scope notes on the card",
-    "estimating": "Send quote",
-    "quote_sent": "Follow up on quote",
-    "contract_deposit": "Check crew availability, then send subcontract and deposit invoice",
-    "schedule_mobilize": "Give crew lead the work order with scope notes",
-    "clean": "Pre-inspect before the super's walk",
-    "inspect": "Send invoice with lien waiver, COI and sign-off",
-    "invoice_paid": "Collect payment",
-    "follow_up": "Send thank-you, review request and next-project question",
+    "new": "Reach the decision maker",
+    "right_person": "Confirm turnover timing",
+    "timing_known": "Book the site walk",
+    "walk_booked": "Do the walk and write scope notes on the card",
+    "quoted": "Follow up on quote",
+    "won": "Check crew availability, then send subcontract and deposit invoice",
+    "scheduled": "Give crew lead the work order with scope notes",
+    "done": "Send thank-you, review request and next-project question",
+    "lost_not_a_fit": "No further action",
 }
 
 
@@ -152,7 +151,7 @@ def apply_next_action_defaults(lead: dict, new_status: str, user_input: dict | N
     if status not in PIPELINE_STATUS_KEYS:
         status = DEFAULT_PIPELINE_STATUS
     user_input = user_input or {}
-    action = str(user_input.get("next_action") or NEXT_ACTION_TEXT.get(status, NEXT_ACTION_TEXT["lead"]))
+    action = str(user_input.get("next_action") or NEXT_ACTION_TEXT.get(status, NEXT_ACTION_TEXT["new"]))
 
     if user_input.get("next_action_date") is not None or user_input.get("scheduled_until"):
         manual = True
@@ -165,27 +164,28 @@ def apply_next_action_defaults(lead: dict, new_status: str, user_input: dict | N
     due: datetime | None = None
     date_only = False
 
-    if status == "lead":
-        if user_input.get("scheduled_until"):
+    if status in ("new", "right_person", "timing_known", "lost_not_a_fit"):
+        if status == "new" and user_input.get("scheduled_until"):
             due = _parse_iso_dt(user_input["scheduled_until"])
-        elif user_input.get("no_answer_at"):
+        elif status == "new" and user_input.get("no_answer_at"):
             hours = int(user_input.get("cooldown_hours", 4))
             base = _parse_iso_dt(user_input["no_answer_at"]) or now
             due = base + timedelta(hours=hours)
         elif user_input.get("connected_other"):
             due = datetime.combine(add_business_days(today, 3), time(0, 0), tzinfo=BUSINESS_TZ)
             date_only = True
+        elif status == "lost_not_a_fit":
+            due = None
         else:
             due = datetime.combine(today, time(0, 0), tzinfo=BUSINESS_TZ)
             date_only = True
-    elif status == "site_walk_booked":
+    elif status == "walk_booked":
         walk = user_input.get("site_walk_at") or lead.get("site_walk_at")
         due = _parse_iso_dt(walk)
-    elif status == "estimating":
-        completed = user_input.get("site_walk_completed_at") or lead.get("site_walk_completed_at")
-        base = _parse_iso_dt(completed) or now
-        due = base + timedelta(hours=4)
-    elif status == "quote_sent":
+        if user_input.get("site_walk_completed_at"):
+            completed = _parse_iso_dt(user_input["site_walk_completed_at"]) or now
+            due = completed + timedelta(hours=4)
+    elif status == "quoted":
         if user_input.get("followed_up"):
             base = now.astimezone(BUSINESS_TZ)
             due = datetime.combine(add_business_days(base.date(), 3), time(0, 0), tzinfo=BUSINESS_TZ)
@@ -194,34 +194,28 @@ def apply_next_action_defaults(lead: dict, new_status: str, user_input: dict | N
             sent = _parse_iso_dt(user_input.get("quote_sent_at") or lead.get("quote_sent_at")) or now
             due = datetime.combine(add_business_days(sent.astimezone(BUSINESS_TZ).date(), 3), time(0, 0), tzinfo=BUSINESS_TZ)
             date_only = True
-    elif status == "contract_deposit":
+    elif status == "won":
         due = datetime.combine(today, time(0, 0), tzinfo=BUSINESS_TZ)
         date_only = True
-    elif status == "schedule_mobilize":
+    elif status == "scheduled":
         start = user_input.get("job_start_date") or lead.get("job_start_date")
         if start:
             d = date.fromisoformat(str(start)[:10])
             due = datetime.combine(subtract_business_days(d, 2), time(0, 0), tzinfo=BUSINESS_TZ)
             date_only = True
-    elif status == "clean":
-        last = user_input.get("clean_last_day") or lead.get("clean_last_day")
-        if last:
-            d = add_business_days(date.fromisoformat(str(last)[:10]), 1)
-            due = datetime.combine(d, time(8, 0), tzinfo=BUSINESS_TZ)
-    elif status == "inspect":
-        due = datetime.combine(today, time(0, 0), tzinfo=BUSINESS_TZ)
-        date_only = True
-    elif status == "invoice_paid":
-        terms = user_input.get("payment_terms_days") or lead.get("payment_terms_days") or DEFAULT_PAYMENT_TERMS_DAYS
-        try:
-            days = int(terms)
-        except (TypeError, ValueError):
-            days = DEFAULT_PAYMENT_TERMS_DAYS
-        due = datetime.combine(today + timedelta(days=days), time(0, 0), tzinfo=BUSINESS_TZ)
-        date_only = True
-    elif status == "follow_up":
-        due = datetime.combine(today + timedelta(days=2), time(0, 0), tzinfo=BUSINESS_TZ)
-        date_only = True
+    elif status == "done":
+        turnover = lead.get("expected_turnover_date")
+        if turnover:
+            try:
+                d = date.fromisoformat(str(turnover)[:10])
+                due = datetime.combine(add_business_days(d, 2), time(0, 0), tzinfo=BUSINESS_TZ)
+                date_only = True
+            except ValueError:
+                due = datetime.combine(today + timedelta(days=2), time(0, 0), tzinfo=BUSINESS_TZ)
+                date_only = True
+        else:
+            due = datetime.combine(today + timedelta(days=2), time(0, 0), tzinfo=BUSINESS_TZ)
+            date_only = True
 
     if user_input.get("next_action_date") and not user_input.get("scheduled_until"):
         d = date.fromisoformat(str(user_input["next_action_date"])[:10])

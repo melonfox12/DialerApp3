@@ -149,14 +149,14 @@ class BookedHistoryTests(unittest.TestCase):
 
     def test_backfill_uses_booked_at_and_marks_estimated(self):
         at = (NOW - timedelta(days=1)).isoformat()
-        row = lead("a", status="booked", booked_at=at)
+        row = lead("a", status="moved_up", booked_at=at)
         history = performance.status_history_for(row)
         self.assertTrue(history[-1]["estimated"])
         self.assertEqual(performance.active_booking_moment(row)["at"], performance.parse_moment(at))
 
     def test_pipeline_booked_matches_history_when_status_booked(self):
         rows = [
-            lead("a", status="booked", booked_at=NOW.isoformat()),
+            lead("a", status="moved_up", booked_at=NOW.isoformat()),
             lead("b", status="dialed"),
         ]
         self.assertEqual(performance.count_booked_in_pipeline(rows), 1)
@@ -177,7 +177,7 @@ class BookedHistoryTests(unittest.TestCase):
             {"from_status": "booked", "to_status": "dialed", "changed_at": (NOW - timedelta(days=2)).isoformat()},
             {"from_status": "dialed", "to_status": "booked", "changed_at": (NOW - timedelta(days=1)).isoformat()},
         ]
-        row = lead("a", status="booked", status_history=history)
+        row = lead("a", status="moved_up", booked_at=(NOW - timedelta(days=1)).isoformat(), status_history=history)
         moment = performance.active_booking_moment(row)
         self.assertEqual(moment["at"], performance.parse_moment(history[-1]["changed_at"]))
 
@@ -195,7 +195,8 @@ class BuildPerformanceTests(unittest.TestCase):
         booked = lead(
             "b",
             [call(5, seconds=10, transcript_lines=1)],
-            status="booked",
+            status="moved_up",
+            booked_at=(NOW - timedelta(minutes=5)).isoformat(),
             status_history=[{"from_status": "dialed", "to_status": "booked", "changed_at": (NOW - timedelta(minutes=5)).isoformat()}],
         )
         result = self.build([lead("a", calls), booked])
@@ -260,7 +261,7 @@ class BuildPerformanceTests(unittest.TestCase):
 
     def test_trend_booked_counts_dials_to_booked_status_leads(self):
         calls = [call(10), call(15)]
-        booked_lead = lead("a", calls, status="booked")
+        booked_lead = lead("a", calls, status="moved_up", booked_at=NOW.isoformat())
         other = lead("b", [call(10)])
         result = self.build([booked_lead, other], range_key="day")
         active = [bucket for bucket in result["trend"]["buckets"] if bucket["dials"]]
@@ -331,8 +332,9 @@ class OutcomeTaggingTests(unittest.TestCase):
         self.connect_call()
         self.dialer.tag_call(self.lead["id"], "booked")
         stored = next(item for item in self.crm.snapshot() if item["id"] == self.lead["id"])
-        self.assertEqual(stored["status"], "booked")
-        self.assertTrue(any(item.get("to_status") == "booked" for item in stored.get("status_history") or []))
+        self.assertEqual(stored["status"], "moved_up")
+        self.assertTrue(stored.get("booked_at"))
+        self.assertTrue(any(item.get("to_status") == "moved_up" for item in stored.get("status_history") or []))
         result = performance.build_performance(self.crm.snapshot(), [], GOAL, "week", "UTC", datetime.now(timezone.utc) + timedelta(minutes=1))
         self.assertEqual(result["metrics_booked"], result["pipeline_booked"])
 

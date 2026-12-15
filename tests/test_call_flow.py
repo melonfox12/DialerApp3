@@ -268,7 +268,8 @@ class CallFlowTests(unittest.TestCase):
             {"disposition": "booked", "scheduled_until": walk_at},
         )
         self.assertEqual(status, 200, updated)
-        self.assertEqual(updated["lead"]["status"], "booked")
+        self.assertEqual(updated["lead"]["status"], "moved_up")
+        self.assertTrue(updated["lead"].get("site_walk_at"))
 
         status, raw, _type = self.hook(
             f"/hooks/{token}/status",

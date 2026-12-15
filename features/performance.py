@@ -47,7 +47,20 @@ from shared.vocabulary import (
 NOT_CONNECTED_ANSWERS = NOT_CONNECTED_CALL_ANSWERS
 SKIPPED_ANSWER = "skipped"
 BOOKED_STATUS = "booked"
+BOOKED_HISTORY_TARGET_STATUSES = frozenset({"booked", "moved_up"})
 DAY_RANGE_HOURS = 12
+
+
+def lead_is_booked_for_metrics(lead):
+    """Prospect currently counts toward booked metrics (site walk / meeting booked)."""
+    if canonical_status(lead.get("status")) != "moved_up":
+        return False
+    if lead.get("booked_at") or lead.get("site_walk_at"):
+        return True
+    for entry in reversed(lead.get("status_history") or []):
+        if entry.get("to_status") == BOOKED_STATUS:
+            return True
+    return False
 
 
 def is_connected_record(entry):
@@ -206,7 +219,7 @@ def is_booked_lead_dial(call, leads_by_id):
     lead = leads_by_id.get(str(call.get("lead_id") or ""))
     if not lead:
         return False
-    return canonical_status(lead.get("status")) == BOOKED_STATUS
+    return lead_is_booked_for_metrics(lead)
 
 
 def transcript_talk_seconds(record):
@@ -227,7 +240,7 @@ def status_history_for(lead, calls_by_lead=None):
     history = [dict(item) for item in (lead.get("status_history") or []) if isinstance(item, dict)]
     if any(item.get("to_status") == BOOKED_STATUS for item in history):
         return history
-    if canonical_status(lead.get("status")) != BOOKED_STATUS:
+    if not lead_is_booked_for_metrics(lead):
         return history
     at = parse_moment(lead.get("booked_at"))
     if at is None and calls_by_lead:
@@ -259,14 +272,14 @@ def latest_into_booked(history):
 
 def active_booking_moment(lead, calls_by_lead=None):
     """When this prospect counts as booked, or None if they are not Booked now."""
-    if canonical_status(lead.get("status")) != BOOKED_STATUS:
+    if not lead_is_booked_for_metrics(lead):
         return None
     return latest_into_booked(status_history_for(lead, calls_by_lead))
 
 
 def count_booked_in_pipeline(leads):
     """Prospects whose CRM status is Booked — the pipeline view."""
-    return sum(1 for lead in leads if canonical_status(lead.get("status")) == BOOKED_STATUS)
+    return sum(1 for lead in leads if lead_is_booked_for_metrics(lead))
 
 
 def count_booked_from_history(leads, calls_by_lead=None):

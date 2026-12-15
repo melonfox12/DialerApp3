@@ -43,11 +43,9 @@ RETRY_AFTER = {
 CALLBACK_HOLD = NO_PICKUP_CALLBACK + timedelta(seconds=2)
 # Explicit CRM statuses that stay as-is when a Total dials row is written.
 TOTAL_DIALS_PRESERVED_STATUSES = frozenset({
-    "contact_engaged",
-    "qualified",
-    "booked",
-    "proposal_sent",
-    "closed",
+    "moved_up",
+    "disqualified",
+    "dialed",
 })
 
 
@@ -234,24 +232,24 @@ def dial_cap_reached(lead):
 
 
 def apply_dial_cap_to_lead(lead):
-    """Mark closed after enough dials with no live contact. Returns True when changed."""
+    """Mark disqualified after enough dials with no live contact. Returns True when changed."""
     if not dial_cap_reached(lead):
         return False
     if lead_has_live_contact(lead):
         return False
     if canonical_status(lead.get("status")) in NEVER_DIAL_STATUSES:
         return False
-    lead["status"] = "closed"
+    lead["status"] = "disqualified"
     lead["scheduled_until"] = None
     return True
 
 
 def repair_dial_status_for_lead(lead):
-    """Fix prospects marked closed by the dial cap when the cap no longer applies."""
+    """Fix prospects marked disqualified by the dial cap when the cap no longer applies."""
     status = canonical_status(lead.get("status"))
     has_live = lead_has_live_contact(lead)
     at_cap = dial_cap_reached(lead)
-    if status != "closed":
+    if status != "disqualified":
         return None
     if has_live:
         return None
@@ -266,10 +264,10 @@ def is_never_dial_status(status):
 
 def resolve_pool_status(value):
     raw = str(value or DEFAULT_DIAL_POOL_STATUS).strip().lower()
+    if raw == CALLBACK_DIAL_POOL_STATUS:
+        return CALLBACK_DIAL_POOL_STATUS
     if raw in DIAL_POOL_STATUSES:
         return raw
-    if canonical_status(value) == "contact_engaged":
-        return DEFAULT_DIAL_POOL_STATUS
     return DEFAULT_DIAL_POOL_STATUS
 
 
@@ -397,8 +395,42 @@ def callback_due(lead):
     return moment
 
 
+def callback_timer_active(lead, now=None) -> bool:
+    """True while a callback timer is still counting down (must not dial)."""
+    if canonical_status(lead.get("status")) != "dialed":
+        return False
+    moment = now or utc_now()
+    due = callback_due(lead)
+    if due is None:
+        return False
+    if due.tzinfo is None:
+        due = due.replace(tzinfo=timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return due > moment
+
+
+def expire_callback_to_new(lead, now=None) -> bool:
+    """When a callback timer elapses, return the prospect to New for the dial pool."""
+    if canonical_status(lead.get("status")) != "dialed":
+        return False
+    moment = now or utc_now()
+    due = callback_due(lead)
+    if due is None:
+        return False
+    if due.tzinfo is None:
+        due = due.replace(tzinfo=timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    if due > moment:
+        return False
+    lead["status"] = "new"
+    lead["scheduled_until"] = None
+    return True
+
+
 def is_dialable_callback(lead, now=None):
-    """Callback status with no timer or an elapsed timer — eligible for the New dial pool."""
+    """Legacy: elapsed callback — treated as New after expire_callback_to_new runs."""
     if canonical_status(lead.get("status")) != "dialed":
         return False
     moment = now or utc_now()
@@ -431,7 +463,7 @@ def matches_ai_agent_dial(lead, now=None):
     if status == "new":
         return True
     if status == "dialed":
-        return is_dialable_callback(lead, moment)
+        return is_dialable_callback(lead, moment) and not callback_timer_active(lead, moment)
     return False
 
 
@@ -440,6 +472,8 @@ def matches_dial_pool(lead, pool_status, now=None):
     moment = now or utc_now()
     status = canonical_status(lead.get("status"))
     if status == AGENT_USE_STATUS:
+        return False
+    if callback_timer_active(lead, moment):
         return False
     pool_status = resolve_pool_status(pool_status)
     if pool_status == CALLBACK_DIAL_POOL_STATUS:

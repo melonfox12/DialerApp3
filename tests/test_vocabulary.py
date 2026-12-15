@@ -18,12 +18,12 @@ class VocabularyTests(unittest.TestCase):
     def test_canonical_status_defaults_missing_to_new(self):
         self.assertEqual(canonical_status(None), "new")
         self.assertEqual(canonical_status(""), "new")
-        self.assertEqual(canonical_status("interested"), "closed")
-        self.assertEqual(parse_prospect_status("Not interested"), "closed")
-        self.assertEqual(parse_prospect_status("Send info"), "contact_engaged")
+        self.assertEqual(canonical_status("interested"), "disqualified")
+        self.assertEqual(parse_prospect_status("Not interested"), "disqualified")
+        self.assertEqual(parse_prospect_status("Send info"), "moved_up")
         self.assertEqual(parse_prospect_status("Callback (12 hour timer)"), "dialed")
         self.assertEqual(parse_prospect_status("Callback (2 hour timer)"), "dialed")
-        self.assertEqual(parse_prospect_status("No answer (disqualified)"), "closed")
+        self.assertEqual(parse_prospect_status("No answer (disqualified)"), "disqualified")
 
     def test_browser_vocabulary_includes_crm_status_menu(self):
         payload = browser_vocabulary()

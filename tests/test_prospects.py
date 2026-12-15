@@ -5,7 +5,7 @@ from pathlib import Path
 
 from features._prospects.csv_import import build_manual_lead, parse_csv
 from features.prospects import ProspectStore
-from shared.vocabulary import PIPELINE_FOLLOW_UP_STEP
+RIGHT_PERSON_STEP = "right_person"
 from tests.test_transcript_storage.fixtures import FakeSupabaseClient, prospect
 
 
@@ -52,16 +52,17 @@ class ManualProspectTests(unittest.TestCase):
             saved = ProspectStore(Path(directory) / "crm.json").snapshot()[0]
             self.assertEqual(saved["contact_name"], "Ada Lovelace")
 
-    def test_follow_up_status_places_pipeline_on_follow_up_column(self):
+    def test_moved_up_status_sets_pipeline_right_person(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm.json")
             crm.leads = [prospect()]
             crm.save()
-            updated = crm.set_status("prospect-1", "contact_engaged")
-            self.assertEqual(updated["pipeline_step"], PIPELINE_FOLLOW_UP_STEP)
+            updated = crm.set_status("prospect-1", "moved_up")
+            self.assertEqual(updated["pipeline_status"], RIGHT_PERSON_STEP)
+            self.assertEqual(updated["pipeline_step"], RIGHT_PERSON_STEP)
             crm.set_status("prospect-1", "dialed")
-            back = crm.set_status("prospect-1", "contact_engaged")
-            self.assertEqual(back["pipeline_step"], PIPELINE_FOLLOW_UP_STEP)
+            back = crm.set_status("prospect-1", "moved_up")
+            self.assertEqual(back["pipeline_step"], RIGHT_PERSON_STEP)
 
     def test_field_update_rejects_bad_and_duplicate_phones(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -207,9 +208,9 @@ class SupabaseCacheTests(unittest.TestCase):
         crm.set_status("prospect-1", "do_not_call")
         crm.append_transcript("prospect-1", {"id": "s1", "speaker": "Agent", "text": "Hello"})
         cached = crm.snapshot()[0]
-        self.assertEqual(cached["status"], "closed")
+        self.assertEqual(cached["status"], "disqualified")
         self.assertEqual(cached["transcript"][0]["text"], "Hello")
-        self.assertEqual(client.leads["prospect-1"]["status"], "closed")
+        self.assertEqual(client.leads["prospect-1"]["status"], "disqualified")
 
     def test_csv_import_totals_match_between_backends(self):
         csv_body = b"Name,Phone\nBea,2025550112\nCy,2025550113\n"
@@ -234,7 +235,7 @@ class DialCapTests(unittest.TestCase):
                 crm.append_call_log("prospect-1", {"id": f"dial-{index}", "started_at": f"2026-01-0{index + 1}T12:00:00+00:00"})
             self.assertEqual(crm.snapshot()[0]["status"], "new")
             crm.append_call_log("prospect-1", {"id": "dial-4", "started_at": "2026-01-05T12:00:00+00:00"})
-            self.assertEqual(crm.snapshot()[0]["status"], "closed")
+            self.assertEqual(crm.snapshot()[0]["status"], "disqualified")
 
     def test_connected_dial_does_not_trigger_no_answer_cap(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -265,14 +266,14 @@ class DialCapTests(unittest.TestCase):
             crm.leads = [lead]
             result = crm.enforce_dial_caps()
             self.assertEqual(result["capped"], 1)
-            self.assertEqual(crm.snapshot()[0]["status"], "closed")
+            self.assertEqual(crm.snapshot()[0]["status"], "disqualified")
             self.assertEqual(crm.enforce_dial_caps()["capped"], 0)
 
     def test_repair_resets_wrong_disqualified_without_live_contact(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm.json")
             lead = prospect()
-            lead["status"] = "closed"
+            lead["status"] = "disqualified"
             lead["call_log"] = [{"id": "dial-1", "started_at": "2026-01-01T12:00:00+00:00"}]
             crm.leads = [lead]
             result = crm.enforce_dial_caps(repair_misclassified=True)
@@ -283,18 +284,18 @@ class DialCapTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm.json")
             lead = prospect()
-            lead["status"] = "closed"
+            lead["status"] = "disqualified"
             lead["transcript"] = [{"id": "s1", "speaker": "Agent", "text": "Hi", "timestamp": "2026-01-01T12:00:00+00:00"}]
             crm.leads = [lead]
             result = crm.enforce_dial_caps(repair_misclassified=True)
             self.assertEqual(result["to_new"], 0)
-            self.assertEqual(crm.snapshot()[0]["status"], "closed")
+            self.assertEqual(crm.snapshot()[0]["status"], "disqualified")
 
-    def test_booked_prospects_are_not_moved_to_disqualified_by_the_cap(self):
+    def test_moved_up_prospects_are_not_moved_to_disqualified_by_the_cap(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm.json")
             lead = prospect()
-            lead["status"] = "booked"
+            lead["status"] = "moved_up"
             lead["booked_at"] = "2026-01-01T12:00:00+00:00"
             lead["call_log"] = [
                 {"id": "dial-1", "started_at": "2026-01-01T12:00:00+00:00"},
@@ -302,7 +303,7 @@ class DialCapTests(unittest.TestCase):
             ]
             crm.leads = [lead]
             self.assertEqual(crm.enforce_dial_caps()["capped"], 0)
-            self.assertEqual(crm.snapshot()[0]["status"], "booked")
+            self.assertEqual(crm.snapshot()[0]["status"], "moved_up")
 
 
 if __name__ == "__main__":

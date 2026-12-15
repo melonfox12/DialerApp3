@@ -1,26 +1,81 @@
-"""Ten-step job lifecycle — single source of truth for pipeline_status."""
+"""Nine-column sales pipeline — single source of truth for pipeline_status."""
 
 from __future__ import annotations
 
 import re
 
 PIPELINE_STATUSES = (
-    {"key": "lead", "label": "Lead", "order": 1},
-    {"key": "site_walk_booked", "label": "Site Walk Booked", "order": 2},
-    {"key": "estimating", "label": "Estimating", "order": 3},
-    {"key": "quote_sent", "label": "Quote Sent", "order": 4},
-    {"key": "contract_deposit", "label": "Contract & Deposit", "order": 5},
-    {"key": "schedule_mobilize", "label": "Schedule & Mobilize", "order": 6},
-    {"key": "clean", "label": "Clean", "order": 7},
-    {"key": "inspect", "label": "Inspect", "order": 8},
-    {"key": "invoice_paid", "label": "Invoice & Get Paid", "order": 9},
-    {"key": "follow_up", "label": "Follow Up", "order": 10},
+    {
+        "key": "new",
+        "label": "New",
+        "order": 1,
+        "lifecycle": "1 Lead",
+        "hint": "Imported from Lead Engine, not reached yet",
+    },
+    {
+        "key": "right_person",
+        "label": "Right person",
+        "order": 2,
+        "lifecycle": "1 Lead",
+        "hint": "You've confirmed who decides on the final clean",
+    },
+    {
+        "key": "timing_known",
+        "label": "Timing known",
+        "order": 3,
+        "lifecycle": "2 Conversation",
+        "hint": "You know the next turnover date",
+    },
+    {
+        "key": "walk_booked",
+        "label": "Walk booked",
+        "order": 4,
+        "lifecycle": "3 Site walk",
+        "hint": "A date and time are agreed",
+    },
+    {
+        "key": "quoted",
+        "label": "Quoted",
+        "order": 5,
+        "lifecycle": "4 Estimate and quote",
+        "hint": "The written quote is sent",
+    },
+    {
+        "key": "won",
+        "label": "Won",
+        "order": 6,
+        "lifecycle": "5 Contract and deposit",
+        "hint": "Signed and the deposit is invoiced",
+    },
+    {
+        "key": "scheduled",
+        "label": "Scheduled",
+        "order": 7,
+        "lifecycle": "6 Schedule and mobilize",
+        "hint": "Crew and dates confirmed",
+    },
+    {
+        "key": "done",
+        "label": "Done",
+        "order": 8,
+        "lifecycle": "7–10 Clean to paid",
+        "hint": "Cleaned, inspected, invoiced, paid, followed up",
+    },
+    {
+        "key": "lost_not_a_fit",
+        "label": "Lost / Not a fit",
+        "order": 9,
+        "lifecycle": "",
+        "hint": "They said no, or they never buy cleaning",
+    },
 )
 
 PIPELINE_STATUS_KEYS = tuple(item["key"] for item in PIPELINE_STATUSES)
 PIPELINE_STATUS_LABELS = {item["key"]: item["label"] for item in PIPELINE_STATUSES}
 PIPELINE_STATUS_ORDER = {item["key"]: item["order"] for item in PIPELINE_STATUSES}
-DEFAULT_PIPELINE_STATUS = "lead"
+PIPELINE_STATUS_HINTS = {item["key"]: item["hint"] for item in PIPELINE_STATUSES}
+PIPELINE_STATUS_LIFECYCLE = {item["key"]: item["lifecycle"] for item in PIPELINE_STATUSES}
+DEFAULT_PIPELINE_STATUS = "new"
 
 SITE_WALK_BOOKED_DISPOSITION = "site_walk_booked"
 LEGACY_BOOKED_DISPOSITION = "booked"
@@ -44,33 +99,48 @@ _PIPELINE_IMPORT_HEADER = frozenset({
 })
 
 _LEGACY_STATUS_ALIASES = {
-    "conversation": "lead",
-    "site_walk": "site_walk_booked",
-    "estimate_quote": "estimating",
-    "estimate and quote": "estimating",
-    "site walk": "site_walk_booked",
+    "lead": "new",
+    "conversation": "right_person",
+    "site_walk": "walk_booked",
+    "site_walk_booked": "walk_booked",
+    "estimate_quote": "quoted",
+    "estimate and quote": "quoted",
+    "estimating": "walk_booked",
+    "quote_sent": "quoted",
+    "contract_deposit": "won",
+    "contract and deposit": "won",
+    "schedule_mobilize": "scheduled",
+    "schedule and mobilize": "scheduled",
+    "clean": "done",
+    "inspect": "done",
+    "invoice_paid": "done",
+    "invoice and get paid": "done",
+    "follow_up": "done",
+    "lost": "lost_not_a_fit",
+    "not a fit": "lost_not_a_fit",
 }
 
 _LEGACY_STEP_TO_STATUS = {
-    "new": "lead",
-    "no_answer": "lead",
-    "follow_up": "lead",
-    "booked": "site_walk_booked",
-    "dialed": "lead",
-    "call_1": "lead",
-    "email_1": "lead",
-    "linkedin_add": "lead",
-    "call_2": "lead",
-    "email_2": "lead",
-    "linkedin_message": "lead",
-    "call_3": "lead",
-    "email_3": "lead",
-    "any_channel": "lead",
-    "qualified": "lead",
-    "step_new": "lead",
-    "conversation": "lead",
-    "site_walk": "site_walk_booked",
-    "estimate_quote": "estimating",
+    "new": "new",
+    "no_answer": "new",
+    "follow_up": "new",
+    "booked": "walk_booked",
+    "dialed": "new",
+    "call_1": "new",
+    "email_1": "new",
+    "linkedin_add": "new",
+    "call_2": "new",
+    "email_2": "new",
+    "linkedin_message": "new",
+    "call_3": "new",
+    "email_3": "new",
+    "any_channel": "new",
+    "qualified": "new",
+    "step_new": "new",
+    "conversation": "right_person",
+    "site_walk": "walk_booked",
+    "estimate_quote": "quoted",
+    "lead": "new",
 }
 
 
@@ -136,7 +206,8 @@ def parse_pipeline_status_import(value) -> str | None:
             return item["key"]
     if folded in _LEGACY_STEP_TO_STATUS:
         return _LEGACY_STEP_TO_STATUS[folded]
-    return None
+    mapped = map_legacy_pipeline_value(text)
+    return mapped if mapped != DEFAULT_PIPELINE_STATUS or norm_in in ("new", "lead") else None
 
 
 def is_pipeline_status_column_header(header: str) -> bool:
@@ -155,13 +226,15 @@ def normalize_disposition_key(disposition: str | None) -> str:
         return CALLBACK_DISPOSITION
     if text == "call_back":
         return CALLBACK_DISPOSITION
+    if text in ("moved up", "moved_up_qualified"):
+        return "moved_up"
     return text
 
 
 def disposition_display_label(disposition: str | None) -> str:
     key = normalize_disposition_key(disposition)
     if key == SITE_WALK_BOOKED_DISPOSITION:
-        return "Site Walk Booked"
+        return "Walk booked"
     if key == CALLBACK_DISPOSITION:
         return "Callback"
     if key == QUOTE_SENT_DISPOSITION:
@@ -176,9 +249,18 @@ def disposition_display_label(disposition: str | None) -> str:
 
 
 def pipeline_status_display(key: str) -> str:
-    return PIPELINE_STATUS_LABELS.get(str(key or "").strip(), "Lead")
+    return PIPELINE_STATUS_LABELS.get(str(key or "").strip(), "New")
 
 
 def pipeline_steps_for_board():
-    """Column definitions for the pipeline kanban (label + key, lifecycle order)."""
-    return [{"key": item["key"], "label": item["label"], "wait_hours": 0} for item in PIPELINE_STATUSES]
+    """Column definitions for the pipeline kanban."""
+    return [
+        {
+            "key": item["key"],
+            "label": item["label"],
+            "wait_hours": 0,
+            "hint": item["hint"],
+            "lifecycle": item["lifecycle"],
+        }
+        for item in PIPELINE_STATUSES
+    ]

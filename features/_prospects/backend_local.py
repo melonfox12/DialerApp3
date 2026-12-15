@@ -96,19 +96,14 @@ class LocalBackend:
             self.revision += 1
 
     def expire_due(self, save=True):
+        from shared.dial_policy import expire_callback_to_new
+
         now = utc_now()
         changed = False
         with self.lock:
             for lead in self.leads:
-                deadline = lead.get("scheduled_until")
-                if lead.get("status") == "dialed" and deadline:
-                    try:
-                        due = datetime.fromisoformat(deadline)
-                    except ValueError:
-                        due = now
-                    if due <= now:
-                        lead["scheduled_until"] = None
-                        changed = True
+                if expire_callback_to_new(lead, now):
+                    changed = True
             if changed and save:
                 self.save()
         return changed

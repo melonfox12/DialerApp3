@@ -56,15 +56,7 @@ class StatusUpdateDebugTests(unittest.TestCase):
                 crm.leads = [lead]
                 crm.save()
 
-                for key in (
-                    "new",
-                    "dialed",
-                    "contact_engaged",
-                    "qualified",
-                    "booked",
-                    "proposal_sent",
-                    "closed",
-                ):
+                for key in ("new", "dialed", "moved_up", "disqualified"):
                     code, data = post_status({"status": key})
                     self.assertEqual(code, 200, (key, data))
                     self.assertEqual(data["lead"]["status"], key, key)
@@ -73,14 +65,15 @@ class StatusUpdateDebugTests(unittest.TestCase):
                 lead["scheduled_until"] = None
                 crm.leads = [lead]
                 crm.save()
-                code, data = post_status({"status": "Send info"})
+                code, data = post_status({"status": "Moved up (qualified)"})
                 self.assertEqual(code, 200, data)
-                self.assertEqual(data["lead"]["status"], "contact_engaged")
+                self.assertEqual(data["lead"]["status"], "moved_up")
 
                 code, data = post_status({})
                 self.assertEqual(code, 200, data)
-                self.assertEqual(data["lead"]["status"], "contact_engaged")
+                self.assertEqual(data["lead"]["status"], "moved_up")
 
+                lead["status"] = "new"
                 lead["call_log"] = [
                     {"id": "d1", "started_at": "2026-01-01T12:00:00+00:00", "ended_at": "2026-01-01T12:01:00+00:00"},
                     {"id": "d2", "started_at": "2026-01-02T12:00:00+00:00", "ended_at": "2026-01-02T12:01:00+00:00"},
@@ -90,11 +83,9 @@ class StatusUpdateDebugTests(unittest.TestCase):
                 ]
                 crm.leads = [lead]
                 crm.save()
-                code, data = post_status({"status": "contact_engaged"})
-                self.assertEqual(code, 200, data)
                 caps = crm.enforce_dial_caps()
                 self.assertEqual(caps["capped"], 1)
-                self.assertEqual(crm.snapshot()[0]["status"], "closed")
+                self.assertEqual(crm.snapshot()[0]["status"], "disqualified")
             finally:
                 servers.stop()
 

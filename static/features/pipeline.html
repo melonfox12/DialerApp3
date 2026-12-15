@@ -3,10 +3,20 @@
                 <div class="pipeline-board-toolbar">
                   <div>
                     <h2 id="pipelineViewHeading">Pipeline</h2>
-                    <p class="pipeline-board-lede">Ten-step job lifecycle. Cards follow each prospect's pipeline status; drag to advance when appropriate, or change status in CRM.</p>
+                    <p class="pipeline-board-lede">Nine-column lifecycle from first touch through paid. Drag cards when a stage is earned, or change status in CRM. Card fields can be filled anytime.</p>
                   </div>
                   <span id="pipelineBoardSummary" class="pool-table-summary" aria-live="polite">0 on board</span>
                 </div>
+                <datalist id="pipeline-town-suggestions">
+                  <option value="Suffield"></option>
+                  <option value="Enfield"></option>
+                  <option value="Windsor"></option>
+                  <option value="Agawam"></option>
+                  <option value="Springfield"></option>
+                  <option value="Hartford"></option>
+                  <option value="Westfield"></option>
+                  <option value="Longmeadow"></option>
+                </datalist>
                 <div id="pipelineBoard" class="pipeline-board" role="list"></div>
                 <details id="pipelineArchivePanel" class="pipeline-archive-panel">
                   <summary>Disqualified &amp; wrong number <span id="pipelineArchiveSummary" class="pipeline-archive-summary"></span></summary>
@@ -23,7 +33,7 @@
                 </details>
                 <div id="pipelineBoardEmpty" class="empty-state pipeline-board-empty" hidden>
                   <h2>No prospects on the pipeline yet</h2>
-                  <p>Imported prospects start in Lead unless the CSV includes a pipeline status column.</p>
+                  <p>Imported prospects start in New unless the CSV includes a pipeline status column.</p>
                 </div>
               </section>
             </div>

@@ -35,9 +35,10 @@ from shared.pipeline_config import (
 from shared.pipeline_lifecycle import (
     DEFAULT_PIPELINE_STATUS,
     PIPELINE_STATUS_KEYS,
+    SITE_WALK_BOOKED_DISPOSITION,
     normalize_disposition_key,
 )
-from features import pipeline_rules
+from features import pipeline_lead_rules, pipeline_rules
 from features import pipeline_actions
 from features._prospects import activity_emit
 from shared.dial_policy import agent_reservation_blocks_other_apps, clear_agent_reservation_fields
@@ -66,7 +67,8 @@ from shared.vocabulary import (
 
 
 # Statuses shown on the main pipeline board (disqualified / wrong number use status closed).
-PIPELINE_FOLLOW_STATUSES = frozenset({"new", "dialed", "contact_engaged", "qualified", "booked"})
+# Pipeline advances from dispositions / manual pipeline moves — not from call status alone.
+PIPELINE_FOLLOW_STATUSES = frozenset()
 
 
 class ProspectStore:
@@ -302,7 +304,7 @@ class ProspectStore:
                 continue
             if canonical_status(lead.get("status")) in NEVER_DIAL_STATUSES:
                 continue
-            self.set_status(lead["id"], "closed")
+            self.set_status(lead["id"], "disqualified")
             capped += 1
         return {**repair, "capped": capped}
 
@@ -385,10 +387,7 @@ class ProspectStore:
             if lead.get("archived_at"):
                 raise ValueError("Archived prospects are not on the pipeline board.")
             prev = str(lead.get("pipeline_status") or "").strip()
-            if prev == "site_walk_booked" and status == "estimating":
-                pipeline_actions.walk_done(lead, self.activity_events)
-            else:
-                pipeline_actions.apply_manual_pipeline_status(lead, status, user_input or {})
+            pipeline_actions.apply_manual_pipeline_status(lead, status, user_input or {})
             self.backend.save_locked(lead)
             return dict(lead)
 
@@ -447,7 +446,7 @@ class ProspectStore:
                 pipeline_actions.quote_lost(lead, str(payload.get("lost_reason") or ""))
             elif act == "quote_sent":
                 lead["quote_sent_at"] = utc_now().isoformat()
-                pipeline_actions.apply_manual_pipeline_status(lead, "quote_sent", {"quote_sent_at": lead["quote_sent_at"]})
+                pipeline_actions.apply_manual_pipeline_status(lead, "quoted", {"quote_sent_at": lead["quote_sent_at"]})
             elif act == "unarchive":
                 pipeline_actions.unarchive_lead(lead)
             else:
@@ -507,7 +506,8 @@ class ProspectStore:
                 lead[CALLBACK_QUEUED_AT_FIELD] = changed_at
             if status in PIPELINE_FOLLOW_STATUSES:
                 self._sync_pipeline_from_status(lead, status, changed_at)
-            if status == "booked" and not lead.get("booked_at"):
+            disp_key = normalize_disposition_key(disposition) if disposition else ""
+            if disp_key == SITE_WALK_BOOKED_DISPOSITION and not lead.get("booked_at"):
                 lead["booked_at"] = changed_at
             if scheduled_until:
                 try:
@@ -524,6 +524,18 @@ class ProspectStore:
                     (utc_now() + timedelta(hours=NO_ANSWER_COOLDOWN_HOURS)).isoformat()
                     if status == "dialed"
                     else None
+                )
+            pipeline_disp = disposition
+            if not pipeline_disp and status == "disqualified":
+                pipeline_disp = "disqualified"
+            elif not pipeline_disp and status == "moved_up":
+                pipeline_disp = "moved_up"
+            if pipeline_disp:
+                pipeline_lead_rules.apply_disposition_pipeline_effects(
+                    lead,
+                    pipeline_disp,
+                    scheduled_until=lead.get("scheduled_until"),
+                    explicit_callback=bool(scheduled_until and str(pipeline_disp).strip() == "callback"),
                 )
             self.backend.save_locked(lead)
             saved = dict(lead)
@@ -768,8 +780,8 @@ class ProspectStore:
         with self.lock:
             leads = self.backend.leads_locked()
             lead = _copy_of(leads, lead_id)
-            if lead.get("status") != "booked":
-                raise ValueError("Mark the prospect booked before dating the booking.")
+            if canonical_status(lead.get("status")) != "moved_up":
+                raise ValueError("Mark the prospect moved up (qualified) before dating the booking.")
             if lead.get("booked_at") and not replace_existing:
                 raise ValueError("That booking already has a date and is counted.")
             lead["booked_at"] = booked_at

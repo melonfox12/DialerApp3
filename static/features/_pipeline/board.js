@@ -53,6 +53,8 @@ import {
 } from "./card-next-action.js";
 import { mountPipelineActionRow } from "./pipeline-actions-ui.js";
 import { pipelineDragNeedsPicker, promptPipelineDragFields } from "./pipeline-drag-picker.js";
+import { mountPipelineCardFields } from "./pipeline-card-fields.js";
+import { mountPipelineTagPills } from "./pipeline-card-tags.js";
 import { openLeadDetail } from "../_prospects/lead-detail.js";
 
 let draggedLeadId = null;
@@ -358,6 +360,18 @@ export function pipelineBoardSignature() {
       lead[LAST_CALL_DISPOSITION_FIELD],
       pipelineStepEnteredAt(lead, step),
       leadNotes(lead),
+      lead.decision_maker,
+      lead.decision_maker_title,
+      lead.direct_line,
+      lead.project_name,
+      lead.expected_turnover_date,
+      lead.scope_notes,
+      lead.next_action,
+      lead.next_action_date,
+      lead.source,
+      lead.lead_tier,
+      lead.town,
+      lead.buyer_type,
       lead.transcript?.length || 0,
       touches,
     ].join("|");
@@ -367,6 +381,7 @@ export function pipelineBoardSignature() {
 function pipelineBoardBusy() {
   if (document.activeElement?.closest?.(".pipeline-card-notes-editor")) return true;
   if (document.activeElement?.closest?.(".pipeline-touch-date-input")) return true;
+  if (document.activeElement?.closest?.(".pipeline-card-fields")) return true;
   return false;
 }
 
@@ -423,11 +438,16 @@ function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen)
     }
   });
 
-  headText.append(title);
+  const tagHost = document.createElement("div");
+  tagHost.className = "pipeline-card-tags-host";
+  mountPipelineTagPills(tagHost, freshLead());
+
+  headText.append(title, tagHost);
   summaryRow.append(avatar, headText);
   stopCardBubble(avatar);
   stopCardBubble(headText);
   stopCardBubble(title);
+  stopCardBubble(tagHost);
 
   const inner = document.createElement("div");
   inner.className = "pipeline-card-inner";
@@ -454,7 +474,7 @@ function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen)
   badge.textContent = daysInStatusBadge(lead);
   body.append(badge);
 
-  if (step === "site_walk_booked" && lead.site_walk_at) {
+  if (step === "walk_booked" && lead.site_walk_at) {
     const walk = document.createElement("span");
     walk.className = "pipeline-card-walk-at";
     const when = new Date(lead.site_walk_at);
@@ -610,12 +630,17 @@ function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen)
 
   const touchesDetails = buildMarketingTouchesSection(lead, freshLead, touchesOpen);
 
+  const fieldsHost = document.createElement("div");
+  fieldsHost.className = "pipeline-card-fields-host";
+  mountPipelineCardFields(lead, freshLead, fieldsHost);
+  stopCardBubble(fieldsHost);
+
   const actionsHost = document.createElement("div");
   actionsHost.className = "pipeline-card-actions-host";
   mountPipelineActionRow(freshLead(), actionsHost);
   stopCardBubble(actionsHost);
 
-  inner.append(body, actionsHost, timer, entered, transcriptDetails, notesDetails, touchesDetails);
+  inner.append(body, fieldsHost, actionsHost, timer, entered, transcriptDetails, notesDetails, touchesDetails);
   expand.append(summaryRow, inner);
   card.append(expand);
   stopCardBubble(expand);
@@ -624,7 +649,7 @@ function buildCard(lead, step, cardOpen, notesOpen, transcriptOpen, touchesOpen)
 
   card.addEventListener("dragstart", (event) => {
     if (event.target.closest(
-      "textarea, button, a, input, select, .pipeline-card-notes-inner, .pipeline-card-transcript-inner, .pipeline-card-touches-inner",
+      "textarea, button, a, input, select, .pipeline-card-fields, .pipeline-card-notes-inner, .pipeline-card-transcript-inner, .pipeline-card-touches-inner",
     )) {
       event.preventDefault();
       return;
@@ -696,7 +721,11 @@ function bindColumnDrop(column, stepKey) {
 }
 
 function columnHint(step) {
-  return step?.label ? `Step ${(getPipelineSteps().findIndex((item) => item.key === step.key) + 1) || ""}`.trim() : "";
+  if (!step) return "";
+  const parts = [];
+  if (step.lifecycle) parts.push(step.lifecycle);
+  if (step.hint) parts.push(step.hint);
+  return parts.join(" · ");
 }
 
 function renderPipelineColumn(board, stepKey, stepLabel, leads, step, panelState) {

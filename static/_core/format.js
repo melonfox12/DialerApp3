@@ -54,23 +54,12 @@ export const STATUS_LABELS = Object.fromEntries(Object.entries(STATUS_STYLES).ma
 export const STATUS_COLOR_VARS = Object.fromEntries(Object.entries(STATUS_STYLES).map(([status, style]) => [status, style.color]));
 export const STATUS_KEYS = vocabulary.statuses.map((status) => status.key);
 // Mirrors shared/vocabulary.py when the page was served before crmStatusKeys was added.
-const FALLBACK_CRM_STATUS_KEYS = [
-  "new",
-  "dialed",
-  "contact_engaged",
-  "qualified",
-  "booked",
-  "proposal_sent",
-  "closed",
-];
+const FALLBACK_CRM_STATUS_KEYS = ["new", "dialed", "moved_up", "disqualified"];
 const FALLBACK_CRM_STATUS_LABELS = {
   new: "New",
-  dialed: "Dialed",
-  contact_engaged: "Contact (engaged)",
-  qualified: "Qualified",
-  booked: "Booked",
-  proposal_sent: "Proposal sent",
-  closed: "Closed",
+  dialed: "Callback (timer)",
+  moved_up: "Moved up (qualified)",
+  disqualified: "Disqualified",
 };
 export const CRM_STATUS_KEYS = Array.isArray(vocabulary.crmStatusKeys) && vocabulary.crmStatusKeys.length
   ? vocabulary.crmStatusKeys
@@ -81,12 +70,12 @@ export const USER_SELECTABLE_CRM_STATUS_KEYS = Array.isArray(vocabulary.userSele
   ? vocabulary.userSelectableCrmStatusKeys
   : CRM_STATUS_KEYS.filter((key) => key !== AGENT_USE_STATUS);
 export const CRM_STATUS_LABELS = vocabulary.crmStatusLabels ?? FALLBACK_CRM_STATUS_LABELS;
-const FALLBACK_NEVER_DIAL_STATUSES = ["booked", "proposal_sent", "closed"];
+const FALLBACK_NEVER_DIAL_STATUSES = ["moved_up", "disqualified"];
 export const NEVER_DIAL_STATUSES = Array.isArray(vocabulary.neverDialStatuses) && vocabulary.neverDialStatuses.length
   ? vocabulary.neverDialStatuses
   : FALLBACK_NEVER_DIAL_STATUSES;
-const FALLBACK_DIAL_POOL_STATUSES = ["new", "contact_engaged"];
-const FALLBACK_DIAL_POOL_STATUS_LABELS = { new: "New", contact_engaged: "Contact (engaged)" };
+const FALLBACK_DIAL_POOL_STATUSES = ["new"];
+const FALLBACK_DIAL_POOL_STATUS_LABELS = { new: "New" };
 export const DIAL_POOL_STATUSES = Array.isArray(vocabulary.dialPoolStatuses) && vocabulary.dialPoolStatuses.length
   ? vocabulary.dialPoolStatuses
   : FALLBACK_DIAL_POOL_STATUSES;

@@ -6,6 +6,7 @@ from features._dialer import queue, slots, timing
 from features._dialer import rules
 from features._dialer.rules import record_disposition, status_for_disposition
 from shared.prospect_schema import display_name
+from shared.pipeline_lifecycle import SITE_WALK_BOOKED_DISPOSITION, normalize_disposition_key
 from shared.vocabulary import (
     CALL_OUTCOME_KEYS,
     DEFAULT_OUTCOME_METRIC,
@@ -49,21 +50,30 @@ def end_call_with_status(state, lead_id, status, scheduled_until=None, dispositi
     if previous is None:
         raise KeyError("Prospect not found")
     on_call = _on_a_call(state, lead_id)
-    pipeline_toast = None
-    if status == "booked":
-        lead = _set_booked(state, lead_id, disposition=disposition)
-    elif status == "dialed":
+    if status == "dialed":
         # A call on the line is already in the dial list, so it needs no separate skip entry.
         lead = queue.schedule_callback(
             state, lead_id, scheduled_until, log_skip=not on_call, disposition=disposition,
         )
     else:
-        lead = state.crm.set_status(lead_id, status, disposition=disposition)
-    if on_call and status != "booked":
-        _tag_recent_call(state, lead_id, STATUS_CALL_OUTCOME[status])
-        if previous.get("status") != status:
+        lead = state.crm.set_status(lead_id, status, scheduled_until, disposition=disposition)
+    if on_call and status in STATUS_CALL_OUTCOME:
+        disp_key = normalize_disposition_key(disposition) if disposition else ""
+        call_outcome = (
+            "booked"
+            if disp_key == SITE_WALK_BOOKED_DISPOSITION
+            else STATUS_CALL_OUTCOME[status]
+        )
+        _tag_recent_call(state, lead_id, call_outcome)
+        if disp_key == SITE_WALK_BOOKED_DISPOSITION:
+            rules._bump(state, OUTCOME_METRIC["booked"])
+            with state.lock:
+                if state.session:
+                    record_disposition(state.session, "booked")
+                    rules._save_session(state)
+        elif previous.get("status") != status:
             rules._bump(state, OUTCOME_METRIC.get(status, DEFAULT_OUTCOME_METRIC))
-            rules._flush_metrics(state)
+        rules._flush_metrics(state)
     with state.lock:
         if state.queue_anchor_id == lead_id:
             state.queue_anchor_id = None
@@ -75,24 +85,10 @@ def end_call_with_status(state, lead_id, status, scheduled_until=None, dispositi
     usage_events.record(state, "disposition", {"lead_id": lead_id, "status": status})
     with state.lock:
         state.last_event = f"{name} marked {status}"
-    if disposition:
-        with state.lock:
-            taggable = dict(state.taggable_call) if state.taggable_call else None
-        lead, pipeline_toast = state.crm.apply_pipeline_for_disposition(
-            lead_id,
-            disposition,
-            call=taggable,
-            scheduled_until=scheduled_until,
-            site_walk_at=scheduled_until,
-            explicit_callback=bool(scheduled_until and disposition == "callback"),
-        )
     if should_fill:
         slots.fill_slots(state)
     elif should_advance:
         timing._schedule_advance(state)
-    if pipeline_toast:
-        with state.lock:
-            state.last_pipeline_toast = pipeline_toast
     return lead
 
 def _set_booked(state, lead_id, scheduled_until=None, disposition=None):
@@ -102,9 +98,11 @@ def _set_booked(state, lead_id, scheduled_until=None, disposition=None):
     or Performance never shows meetings that were booked outside a live call.
     """
     previous = next((item for item in state.crm.snapshot() if item["id"] == lead_id), None)
-    lead = state.crm.set_status(lead_id, "booked", scheduled_until, disposition=disposition)
+    lead = state.crm.set_status(
+        lead_id, "moved_up", scheduled_until, disposition=disposition or "booked",
+    )
     _tag_recent_call(state, lead_id, "booked")
-    if previous is not None and previous.get("status") == "booked":
+    if previous is not None and previous.get("booked_at") and canonical_status(previous.get("status")) == "moved_up":
         return lead
     rules._bump(state, OUTCOME_METRIC["booked"])
     with state.lock:
@@ -161,8 +159,8 @@ def log_booking(state, lead_id, booked_at):
     previous = next((item for item in state.crm.snapshot() if item["id"] == lead_id), None)
     if previous is None:
         raise KeyError("Prospect not found")
-    if previous.get("status") == "closed":
-        raise ValueError("A closed prospect cannot be marked booked.")
+    if previous.get("status") == "disqualified":
+        raise ValueError("A disqualified prospect cannot be marked booked.")
     if previous.get("booked_at"):
         raise ValueError("That booking already has a date and is counted.")
     if previous.get("status") == "booked":
@@ -190,28 +188,10 @@ def update_status(state, lead_id, status=None, scheduled_until=None, disposition
     # Outcome buttons and CRM edits while someone is on a line end the call; otherwise just set status.
     if status in STATUS_CALL_OUTCOME and _on_a_call(state, lead_id):
         return end_call_with_status(state, lead_id, status, scheduled_until, disposition=disposition)
-    if status == "booked":
-        lead = _set_booked(state, lead_id, scheduled_until, disposition=disposition)
-    else:
-        lead = state.crm.set_status(lead_id, status, scheduled_until, disposition=disposition)
-    pipeline_toast = None
-    if disposition:
-        with state.lock:
-            taggable = dict(state.taggable_call) if state.taggable_call else None
-        lead, pipeline_toast = state.crm.apply_pipeline_for_disposition(
-            lead_id,
-            disposition,
-            call=taggable,
-            scheduled_until=scheduled_until,
-            site_walk_at=scheduled_until,
-            explicit_callback=bool(scheduled_until and str(disposition or "").strip() in ("callback", "follow_up")),
-        )
+    lead = state.crm.set_status(lead_id, status, scheduled_until, disposition=disposition)
     if crm_only:
         with state.lock:
             state.queue_anchor_id = lead_id
         name = display_name(lead)
         state.record_activity(f"CRM status for {name} set to {status}", "web")
-    if pipeline_toast:
-        with state.lock:
-            state.last_pipeline_toast = pipeline_toast
     return lead

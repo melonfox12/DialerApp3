@@ -8,32 +8,36 @@ import { nextProspectLabel, queueProspect } from "./queue.js";
 import { openCallbackPicker } from "./callback-picker.js";
 
 const vocabulary = JSON.parse(document.getElementById("vocabulary")?.textContent || "{}");
-const SITE_WALK_BOOKED = vocabulary.siteWalkBookedDisposition || "site_walk_booked";
+const MOVED_UP_DISPOSITION = vocabulary.movedUpDisposition || "moved_up";
 const CALLBACK_DISPOSITION = "callback";
+const DISQUALIFIED_DISPOSITION = "disqualified";
 
 const DISPOSITION_STATUS = {
   callback: "dialed",
   no_answer: "dialed",
-  disqualified: "closed",
-  wrong_number: "closed",
-  quote_sent: "contact_engaged",
-  [SITE_WALK_BOOKED]: "booked",
-  booked: "booked",
+  [MOVED_UP_DISPOSITION]: "moved_up",
+  moved_up: "moved_up",
+  disqualified: "disqualified",
 };
 
 const PRIMARY_OUTCOMES = [
-  { disposition: CALLBACK_DISPOSITION, label: "Callback", className: "outcome-btn outcome-btn-engaged", needsPicker: true },
-  { disposition: "no_answer", label: "No answer", className: "outcome-btn outcome-btn-no-answer" },
-  { disposition: "disqualified", label: "Disqualified", className: "outcome-btn outcome-btn-disqualified" },
-  { disposition: "wrong_number", label: "Wrong number", className: "outcome-btn outcome-btn-disqualified" },
+  {
+    disposition: CALLBACK_DISPOSITION,
+    label: "Callback (timer)",
+    className: "outcome-btn outcome-btn-engaged",
+    needsPicker: true,
+  },
+  {
+    disposition: MOVED_UP_DISPOSITION,
+    label: "Moved up (qualified)",
+    className: "outcome-btn outcome-btn-booked",
+  },
+  {
+    disposition: DISQUALIFIED_DISPOSITION,
+    label: "Disqualified",
+    className: "outcome-btn outcome-btn-disqualified",
+  },
 ];
-
-const BOOKED_OUTCOME = {
-  disposition: SITE_WALK_BOOKED,
-  label: "Site Walk Booked",
-  className: "outcome-btn outcome-btn-booked outcome-btn-booked-hero",
-  needsPicker: true,
-};
 
 let saving = false;
 
@@ -43,9 +47,8 @@ function buildButton(item, lead) {
   button.className = item.className;
   if (item.disposition) {
     button.dataset.disposition = item.disposition;
-    const outcomeStatus = DISPOSITION_STATUS[item.disposition] || "closed";
+    const outcomeStatus = DISPOSITION_STATUS[item.disposition] || "disqualified";
     button.disabled = !lead || saving || leavesQueueForGood(lead, outcomeStatus);
-    if (item.disposition === SITE_WALK_BOOKED && lead?.status === "booked") button.disabled = true;
     if (item.needsPicker) button.dataset.needsPicker = "true";
   }
   button.textContent = item.label;
@@ -84,13 +87,9 @@ export function renderCrmStatus() {
   primaryRow.className = "crm-outcome-buttons-primary";
   primaryRow.append(...PRIMARY_OUTCOMES.map((item) => buildButton(item, lead)));
 
-  const bookedRow = document.createElement("div");
-  bookedRow.className = "crm-outcome-buttons-booked";
-  bookedRow.append(buildButton(BOOKED_OUTCOME, lead));
-
   for (const target of dialerEls("crmStatusTarget")) target.textContent = label;
   for (const root of dialerEls("crmStatusButtons")) {
-    root.replaceChildren(primaryRow, bookedRow);
+    root.replaceChildren(primaryRow);
   }
 }
 
@@ -104,11 +103,10 @@ async function saveDisposition(lead, disposition, label, scheduledUntil) {
     const result = await postJson(`/api/leads/${encodeURIComponent(lead.id)}/status`, body);
     await applyMutationPayload(result);
     if (result.pipeline_toast) showToast(result.pipeline_toast);
-    else if (disposition === "no_answer") showToast(`No answer — added to callback list for ${name}`);
-    else if (disposition === SITE_WALK_BOOKED) showToast(`${name}: Site walk booked!`);
-    else if (disposition === CALLBACK_DISPOSITION) showToast(`${name}: Callback scheduled`);
-    else if (disposition === "disqualified") showToast(`${name} marked disqualified`);
-    else if (disposition === "wrong_number") showToast(`${name} tagged wrong number`);
+    else if (disposition === "no_answer") showToast(`No answer — callback timer started for ${name}`);
+    else if (disposition === CALLBACK_DISPOSITION) showToast(`${name}: Callback (timer) scheduled`);
+    else if (disposition === MOVED_UP_DISPOSITION) showToast(`${name}: Moved up — pipeline set to Right person`);
+    else if (disposition === DISQUALIFIED_DISPOSITION) showToast(`${name}: Disqualified — pipeline set to Lost / Not a fit`);
     else showToast(`${name}: ${label}`);
   } catch (error) {
     showToast(errorText(error, "Could not save the call disposition."), true);
