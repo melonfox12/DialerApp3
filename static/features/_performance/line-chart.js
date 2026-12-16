@@ -2,9 +2,9 @@ import { byId, dayLabel } from "../../_core/format.js";
 
 /** Counts per bucket; same three metrics as the period cards (performance.py). */
 export const PERFORMANCE_CHART_SERIES = [
-  { key: "dials", label: "Dials", stroke: "#34d399", className: "line-series-dials", pointClass: "line-point-dials" },
-  { key: "pickups", label: "Pickups", stroke: "#a78bfa", className: "line-series-pickups", pointClass: "line-point-pickups" },
-  { key: "booked", label: "Booked", stroke: "#f472b6", className: "line-series-booked", pointClass: "line-point-booked" },
+  { key: "dials", label: "Dials", stroke: "#4fd1fe", className: "line-series-dials", pointClass: "line-point-dials" },
+  { key: "pickups", label: "Pickups", stroke: "#b794f4", className: "line-series-pickups", pointClass: "line-point-pickups" },
+  { key: "booked", label: "Booked", stroke: "#ffcc33", className: "line-series-booked", pointClass: "line-point-booked" },
 ];
 
 const SERIES = PERFORMANCE_CHART_SERIES;

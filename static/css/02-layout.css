@@ -150,16 +150,71 @@ h2 { margin-bottom: 0; font-size: 17px; font-weight: 590; letter-spacing: -0.01e
 .search-box input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px; }
 .search-box input::placeholder { color: var(--muted); }
 .filter-select { height: 36px; padding: 0 26px 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background-color: var(--canvas); color: var(--ink-secondary); font-size: 12px; cursor: pointer; }
-.button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 1px solid transparent; border-radius: var(--radius-md); text-decoration: none; white-space: nowrap; font-size: 12px; font-weight: 510; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease-out; }
+.button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  border: 1px solid var(--button-accent);
+  border-radius: var(--radius-md);
+  background: var(--button-accent-fill);
+  color: var(--button-accent);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 510;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease-out;
+}
+.button:hover:not(:disabled) {
+  border-color: var(--button-accent);
+  background: var(--button-accent-fill-hover);
+  color: var(--button-accent-hover);
+}
 .button:active:not(:disabled) { transform: scale(.97); }
 .button:disabled { opacity: .5; cursor: not-allowed; }
 .button[hidden] { display: none; }
-.button-primary { background: var(--ink); color: var(--paper); }
-.button-primary:hover:not(:disabled) { background: #ffffff; }
-.button-light { border-color: #ffffff; background: #ffffff; color: #111111; }
-.button-light:hover:not(:disabled) { background: #f2f2f2; color: #111111; }
-.button-secondary { border-color: var(--line-strong); background: transparent; color: var(--ink-secondary); }
-.button-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, .05); color: var(--ink); }
-.button-quiet { background: transparent; color: var(--muted); }
-.button-quiet:hover:not(:disabled) { background: rgba(255, 255, 255, .05); color: var(--ink); }
-.button-danger-quiet { border-color: rgba(235, 87, 87, .3); background: transparent; color: var(--red); }
+.button-primary,
+.button-light {
+  border-color: var(--button-accent);
+  background: var(--button-accent-fill);
+  color: var(--button-accent);
+}
+.button-primary:hover:not(:disabled),
+.button-light:hover:not(:disabled) {
+  border-color: var(--button-accent);
+  background: var(--button-accent-fill-hover);
+  color: var(--button-accent-hover);
+}
+.button-secondary {
+  border-color: var(--button-accent);
+  background: transparent;
+  color: var(--button-accent);
+}
+.button-secondary:hover:not(:disabled) {
+  border-color: var(--button-accent);
+  background: var(--button-accent-fill);
+  color: var(--button-accent-hover);
+}
+.button-quiet {
+  border-color: var(--button-accent);
+  background: transparent;
+  color: var(--button-accent);
+}
+.button-quiet:hover:not(:disabled) {
+  border-color: var(--button-accent);
+  background: var(--button-accent-fill);
+  color: var(--button-accent-hover);
+}
+.button-danger-quiet {
+  border-color: var(--button-accent);
+  background: transparent;
+  color: var(--red);
+}
+.button-danger-quiet:hover:not(:disabled) {
+  border-color: var(--button-accent);
+  background: var(--button-accent-fill-hover);
+  color: var(--red);
+}

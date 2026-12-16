@@ -45,7 +45,7 @@
   min-height: 0;
   overflow: hidden;
   flex-direction: row;
-  background: #08090a;
+  background: #2c3b4f;
   color: var(--ink);
 }
 .side-nav {
@@ -54,7 +54,7 @@
   flex-direction: column;
   min-height: 0;
   padding: 14px 10px 12px;
-  background: #08090a;
+  background: #2c3b4f;
 }
 .side-brand { padding: 2px 8px 4px; font-size: 14px; }
 .side-section {
@@ -127,15 +127,15 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #9b9da3;
+  color: #8b9cb3;
   font-size: 13px;
   font-weight: 450;
   line-height: 1.2;
   text-align: left;
   cursor: pointer;
 }
-.side-link:hover { background: rgba(255, 255, 255, .04); color: #eeeff1; }
-.side-link.active { background: rgba(255, 255, 255, .06); color: #f7f8f8; }
+.side-link:hover { background: rgba(255, 255, 255, .04); color: #e0e6ed; }
+.side-link.active { background: rgba(255, 255, 255, .06); color: #e0e6ed; }
 .side-links [data-dashboard-tab] { cursor: pointer; user-select: none; touch-action: none; }
 .side-links [data-dashboard-tab].side-link--locked { cursor: not-allowed; }
 .side-links [data-dashboard-tab].is-dragging { cursor: pointer; opacity: .45; }
@@ -153,9 +153,9 @@ main {
   max-width: none;
   margin: 8px 8px 8px 0;
   padding: 0;
-  border: 1px solid #23252a;
+  border: 1px solid #3d4d61;
   border-radius: 10px;
-  background: #101112;
+  background: #344256;
   overflow: hidden;
 }
 .page-heading {

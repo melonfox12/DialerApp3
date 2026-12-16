@@ -79,15 +79,36 @@ tr.dials-row--removed .phone-link { color: var(--muted); }
 
 .outcome-row { display: grid; gap: 8px; margin-top: 8px; }
 .outcome-row[hidden] { display: none; }
-.outcome-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.outcome-btn { min-height: 52px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: transparent; color: var(--ink-secondary); font-size: 15px; font-weight: 510; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
+.outcome-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.outcome-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--button-accent);
+  border-radius: var(--radius-md);
+  background: var(--button-accent-fill);
+  color: var(--button-accent);
+  font-size: 13px;
+  font-weight: 510;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.outcome-btn:hover:not(:disabled) {
+  border-color: var(--button-accent);
+  background: var(--button-accent-fill-hover);
+  color: var(--button-accent-hover);
+}
 .outcome-btn:disabled { opacity: .4; cursor: not-allowed; }
-.outcome-btn-call:hover:not(:disabled) { border-color: var(--callback); background: var(--callback-soft); color: var(--callback); }
-.outcome-btn-send-info:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.outcome-btn-booked, .outcome-btn-booked:hover:not(:disabled) { border-color: var(--success); background: var(--success-soft); color: var(--success); }
-.outcome-btn-disqualified:hover:not(:disabled) { border-color: var(--red); background: var(--red-soft); color: var(--red); }
-.outcome-btn.outcome-pressed { border-color: var(--ink); color: var(--ink); }
-.outcome-btn.outcome-pressed-booked { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+.outcome-btn.outcome-pressed,
+.outcome-btn.outcome-pressed-booked {
+  border-color: var(--button-accent);
+  background: var(--button-accent-fill-hover);
+  color: var(--button-accent-hover);
+}
 .outcome-btn kbd, .advance-now kbd { display: inline-grid; min-width: 18px; height: 18px; place-items: center; margin-right: 6px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--muted); font: 12px var(--mono); }
 .callback-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--ink-secondary); font-size: 13px; }
 .callback-picker[hidden] { display: none; }

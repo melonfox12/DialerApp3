@@ -1,37 +1,42 @@
 /* file-boundary: static/css/01-tokens.css */
 :root {
   color-scheme: dark;
-  --ink: #f7f8f8;
-  --ink-secondary: #d0d6e0;
-  --muted: #8a8f98;
-  --line: #24282c;
-  --line-strong: #2a2e33;
-  --canvas: #08090a;
-  --paper: #0f1011;
-  --primary: #5e6ad2;
-  --primary-hover: #6366f1;
-  --green: #5e6ad2;
-  --green-dark: #8891e8;
-  --green-soft: rgba(94, 106, 210, .15);
-  --success: #4cc38a;
-  --success-soft: rgba(76, 195, 138, .14);
-  --callback: #72ff72;
-  --callback-soft: rgba(114, 255, 114, .18);
-  --blue: #9aa4f6;
-  --blue-soft: rgba(99, 102, 241, .16);
-  --amber: #e1b76d;
-  --amber-soft: rgba(225, 183, 109, .14);
-  --red: #eb5757;
-  --red-soft: rgba(235, 87, 87, .14);
-  --shadow: rgba(0, 0, 0, .4) 0px 4px 12px, rgba(0, 0, 0, .5) 0px 0px 0px 1px;
-  --shadow-inset: rgba(0, 0, 0, .2) 0px 0px 12px 0px inset;
-  --focus-ring: 0 0 0 3px rgba(94, 106, 210, .32);
+  --ink: #e0e6ed;
+  --ink-secondary: #c5cdd8;
+  --muted: #8b9cb3;
+  --line: #3d4d61;
+  --line-strong: #4a5568;
+  --canvas: #2c3b4f;
+  --paper: #344256;
+  --surface: #3e4e63;
+  --primary: #4fd1fe;
+  --primary-hover: #38b2ac;
+  --green: #4fd1fe;
+  --green-dark: #6dd4ff;
+  --green-soft: rgba(79, 209, 254, .15);
+  --success: #48bb78;
+  --success-soft: rgba(72, 187, 120, .14);
+  --callback: #56d39f;
+  --callback-soft: rgba(86, 211, 159, .18);
+  --blue: #b794f4;
+  --blue-soft: rgba(183, 148, 244, .16);
+  --amber: #ffcc33;
+  --amber-soft: rgba(255, 204, 51, .14);
+  --button-accent: #ffcc33;
+  --button-accent-hover: #ffe066;
+  --button-accent-fill: rgba(255, 204, 51, .18);
+  --button-accent-fill-hover: rgba(255, 204, 51, .28);
+  --red: #fc8181;
+  --red-soft: rgba(252, 129, 129, .14);
+  --shadow: rgba(15, 23, 35, .45) 0px 4px 12px, rgba(15, 23, 35, .55) 0px 0px 0px 1px;
+  --shadow-inset: rgba(15, 23, 35, .25) 0px 0px 12px 0px inset;
+  --focus-ring: 0 0 0 3px rgba(79, 209, 254, .32);
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 12px;
   --radius-full: 9999px;
-  --dropdown-list-bg: #000000;
-  --dropdown-list-text: #ffffff;
+  --dropdown-list-bg: #2c3b4f;
+  --dropdown-list-text: #e0e6ed;
   --dropdown-list-border: var(--line-strong);
   --dropdown-list-border-hover: color-mix(in srgb, var(--ink) 38%, transparent);
   --mono: "Berkeley Mono", Menlo, Consolas, Monaco, monospace;
@@ -92,7 +97,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   gap: 3px;
   padding: 3px;
   border-radius: var(--radius-sm);
-  background: rgba(94, 106, 210, .16);
+  background: rgba(79, 209, 254, .16);
 }
 .brand-mark i { display: block; width: 4px; border-radius: 4px; background: var(--primary); }
 .brand-mark i:nth-child(1) { height: 8px; }

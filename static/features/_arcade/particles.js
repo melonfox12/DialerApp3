@@ -7,7 +7,7 @@ export function resizeCanvas(arcade) {
 
 export function burstParticles(arcade) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const colors = ["#e1b76d", "#4cc38a", "#dfff78", "#fff1bd"];
+    const colors = ["#ffcc33", "#48bb78", "#4fd1fe", "#b794f4"];
     const originX = window.innerWidth / 2;
     const originY = window.innerHeight / 2;
     arcade.particles = Array.from({ length: 72 }, () => {

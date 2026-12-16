@@ -361,8 +361,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.team-chart-bar-0 { fill: #34d399; }
-.team-chart-bar-1 { fill: #9aa4f6; }
+.team-chart-bar-0 { fill: #48bb78; }
+.team-chart-bar-1 { fill: #b794f4; }
 .team-chart-bar-2 { fill: var(--amber); }
 
 .team-chart-bar-0.is-zero,
@@ -379,7 +379,7 @@
 
 .team-chart-line {
   fill: none;
-  stroke: #9aa4f6;
+  stroke: #b794f4;
   stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;

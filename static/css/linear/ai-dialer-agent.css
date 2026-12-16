@@ -44,12 +44,12 @@
 }
 
 .ai-agent-create-dialog {
-  border: 1px solid var(--border, #2a2d33);
+  border: 1px solid var(--border, #4a5568);
   border-radius: 10px;
   padding: 0;
   max-width: 22rem;
   color: inherit;
-  background: #1a1d22;
+  background: #3d4d61;
 }
 
 .ai-agent-create-dialog::backdrop {
@@ -90,9 +90,9 @@
   gap: 12px;
   min-height: 168px;
   padding: 14px 14px 12px;
-  border: 1px solid #2a2d33;
+  border: 1px solid #4a5568;
   border-radius: 10px;
-  background: linear-gradient(165deg, #1a1d22 0%, #14161a 100%);
+  background: linear-gradient(165deg, #3d4d61 0%, #3a4a5e 100%);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -107,7 +107,7 @@
 }
 
 .ai-agent-tile:focus-visible {
-  outline: 2px solid #5e6ad2;
+  outline: 2px solid #4fd1fe;
   outline-offset: 2px;
 }
 
@@ -142,7 +142,7 @@
   gap: 8px;
   font-size: 12px;
   font-weight: 510;
-  color: #d0d6e0;
+  color: #c5cdd8;
 }
 
 .ai-agent-tile-dot {
@@ -197,8 +197,8 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #c4cbff;
-  background: rgba(94, 106, 210, 0.18);
-  border: 1px solid rgba(94, 106, 210, 0.35);
+  background: rgba(79, 209, 254, 0.18);
+  border: 1px solid rgba(79, 209, 254, 0.35);
 }
 
 .ai-agent-detail-head {
@@ -229,7 +229,7 @@
   border-radius: 8px;
   font-size: 12px;
   color: #c9d0dc;
-  background: #1f2228;
+  background: #3e4e63;
   border: 1px solid #2e3239;
 }
 
@@ -245,7 +245,7 @@
   align-items: flex-end;
   gap: 2px;
   padding: 0 4px;
-  border-bottom: 1px solid #2a2d33;
+  border-bottom: 1px solid #4a5568;
   margin-bottom: 12px;
   min-height: 36px;
 }
@@ -260,7 +260,7 @@
   border: 1px solid transparent;
   border-bottom: none;
   border-radius: 8px 8px 0 0;
-  background: #121418;
+  background: #344256;
   color: #9aa3b5;
   font: inherit;
   font-size: 12px;
@@ -271,14 +271,14 @@
 
 .ai-workspace-tab:hover {
   color: #e2e8f2;
-  background: #171a1f;
+  background: #3a4a5e;
 }
 
 .ai-workspace-tab.is-active {
   color: #f4f6fb;
-  background: #16181c;
-  border-color: #2a2d33;
-  border-bottom: 1px solid #16181c;
+  background: #3e4e63;
+  border-color: #4a5568;
+  border-bottom: 1px solid #3e4e63;
   z-index: 1;
 }
 
@@ -321,9 +321,9 @@
   flex-direction: column;
   gap: 10px;
   min-height: 0;
-  border: 1px solid #2a2d33;
+  border: 1px solid #4a5568;
   border-radius: 10px;
-  background: #16181c;
+  background: #3e4e63;
   padding: 10px;
 }
 
@@ -419,7 +419,7 @@
 
 .ai-playbook-expand-link:hover {
   color: #c8d4ff;
-  background: rgba(94, 106, 210, 0.12);
+  background: rgba(79, 209, 254, 0.12);
 }
 
 .ai-playbook-widget-lede {
@@ -461,8 +461,8 @@
   resize: none;
   font: 13px/1.5 ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
   color: #e8ecf4;
-  background: #050608;
-  caret-color: #c8d0ff;
+  background: #2a3545;
+  caret-color: #d4c4f7;
 }
 
 .ai-prompt-surface::placeholder {
@@ -574,8 +574,8 @@
   font: inherit;
   font-size: 13px;
   color: #eef2f8;
-  background: #12141a;
-  border: 1px solid #2a2d33;
+  background: #344256;
+  border: 1px solid #4a5568;
   border-radius: 8px;
   padding: 8px 10px;
 }
@@ -613,8 +613,8 @@
 .ai-playbook-step-card {
   padding: 12px;
   border-radius: 10px;
-  border: 1px solid #2a2d33;
-  background: #14161a;
+  border: 1px solid #4a5568;
+  background: #3a4a5e;
   display: grid;
   gap: 8px;
 }
@@ -630,9 +630,9 @@
 
 .ai-dialer-menu,
 .ai-live-console {
-  border: 1px solid #2a2d33;
+  border: 1px solid #4a5568;
   border-radius: 10px;
-  background: #16181c;
+  background: #3e4e63;
   padding: 14px 14px 16px;
   min-height: 0;
   display: flex;
@@ -679,7 +679,7 @@
 .ai-agent-stat-strip div {
   padding: 8px 10px;
   border-radius: 8px;
-  background: #12141a;
+  background: #344256;
   border: 1px solid #262a31;
 }
 
@@ -722,7 +722,7 @@
   font-size: 11px;
   padding: 4px 8px;
   border-radius: 999px;
-  background: #1f2228;
+  background: #3e4e63;
   border: 1px solid #2e3239;
   color: #b8c0d0;
 }
@@ -783,27 +783,27 @@
   padding: 6px 10px;
   border: 1px solid #2e3239;
   border-radius: 8px;
-  background: #12141a;
+  background: #344256;
   font-size: 12px;
-  color: #d0d6e0;
+  color: #c5cdd8;
   cursor: pointer;
 }
 
 .ai-sandbox-mode-option:has(input:checked) {
-  border-color: #5e6ad2;
-  background: rgba(94, 106, 210, 0.12);
+  border-color: #4fd1fe;
+  background: rgba(79, 209, 254, 0.12);
   color: #f4f6fb;
 }
 
 .ai-sandbox-mode-option input {
-  accent-color: #5e6ad2;
+  accent-color: #4fd1fe;
 }
 
 .ai-sandbox-audio-test {
   padding: 10px 12px;
   border: 1px solid #262a31;
   border-radius: 8px;
-  background: #12141a;
+  background: #344256;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -877,7 +877,7 @@
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid #2e3239;
-  background: #12141a;
+  background: #344256;
   color: #f4f6fb;
 }
 
@@ -905,7 +905,7 @@
 .ai-dialed-prospect {
   padding: 10px 12px;
   border-radius: 8px;
-  background: #12141a;
+  background: #344256;
   border: 1px solid #262a31;
 }
 
@@ -940,13 +940,13 @@
 .ai-agent-queue-list li {
   padding: 8px 10px;
   border-radius: 8px;
-  background: #12141a;
+  background: #344256;
   border: 1px solid #262a31;
   color: #c5ccd8;
 }
 
 .ai-agent-queue-list li.is-active {
-  border-color: #5e6ad2;
+  border-color: #4fd1fe;
   color: #fff;
 }
 
@@ -962,13 +962,13 @@
   display: flex;
   flex-direction: column;
   border-radius: 10px;
-  border: 1px solid #2a2d33;
-  background: #12141a;
+  border: 1px solid #4a5568;
+  background: #344256;
   overflow: hidden;
 }
 
 .ai-dialer-menu.ai-dial-starved {
-  background: #121318;
+  background: #344256;
   filter: saturate(0.75);
 }
 
@@ -999,7 +999,7 @@
   width: 100%;
   padding: 6px 10px 10px;
   border-top: 1px solid #23262d;
-  background: #0f1115;
+  background: #344256;
 }
 
 .ai-waveform-rail canvas {
@@ -1007,7 +1007,7 @@
   width: 100%;
   height: 48px;
   border-radius: 6px;
-  background: #141820;
+  background: #2a3a4f;
 }
 
 .ai-chat-bubble.is-entering {
@@ -1065,10 +1065,10 @@
 }
 
 .ai-today-table-wrap {
-  border: 1px solid #2a2d33;
+  border: 1px solid #4a5568;
   border-radius: 10px;
   overflow: auto;
-  background: #14161a;
+  background: #3a4a5e;
 }
 
 .ai-today-table {
@@ -1082,10 +1082,10 @@
   top: 0;
   text-align: left;
   padding: 10px 12px;
-  background: #1a1d22;
+  background: #3d4d61;
   color: #8b93a7;
   font-weight: 600;
-  border-bottom: 1px solid #2a2d33;
+  border-bottom: 1px solid #4a5568;
 }
 
 .ai-today-table td {

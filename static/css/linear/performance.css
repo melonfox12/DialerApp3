@@ -175,15 +175,15 @@
 .performance-legend-toggle:hover { color: var(--ink-secondary); }
 .performance-legend-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
-.legend-line-dials { background: #34d399; }
+.legend-line-dials { background: #4fd1fe; }
 .legend-line-pickups {
   background: repeating-linear-gradient(
     90deg,
-    #a78bfa 0 6px,
+    #b794f4 0 6px,
     transparent 6px 9px
   );
 }
-.legend-line-booked { background: #f472b6; }
+.legend-line-booked { background: #ffcc33; }
 .performance-legend-toggle .legend-line {
   display: inline-block;
   flex: none;
@@ -196,16 +196,16 @@
   stroke-linejoin: round;
 }
 
-.performance-line-chart .line-series-dials { stroke: #34d399; }
-.performance-line-chart .line-point-dials { fill: #34d399; stroke: var(--paper); }
+.performance-line-chart .line-series-dials { stroke: #4fd1fe; }
+.performance-line-chart .line-point-dials { fill: #4fd1fe; stroke: var(--paper); }
 .performance-line-chart .line-series-pickups {
-  stroke: #a78bfa;
+  stroke: #b794f4;
   stroke-width: 3;
   stroke-dasharray: 8 5;
 }
-.performance-line-chart .line-point-pickups { fill: #a78bfa; stroke: var(--paper); }
-.performance-line-chart .line-series-booked { stroke: #f472b6; }
-.performance-line-chart .line-point-booked { fill: #f472b6; stroke: var(--paper); }
+.performance-line-chart .line-point-pickups { fill: #b794f4; stroke: var(--paper); }
+.performance-line-chart .line-series-booked { stroke: #ffcc33; }
+.performance-line-chart .line-point-booked { fill: #ffcc33; stroke: var(--paper); }
 
 .performance-line-chart .line-chart-axis-edge {
   stroke: rgba(255, 255, 255, 0.55);
@@ -290,11 +290,11 @@
   background: var(--canvas);
 }
 
-.performance-funnel-card-dials { border-color: #34d399; }
-.performance-funnel-card-pickups { border-color: #a78bfa; }
-.performance-funnel-card-pickups .performance-funnel-bar span { background: #a78bfa; opacity: 1; }
-.performance-funnel-card-booked { border-color: #f472b6; }
-.performance-funnel-card-booked .performance-funnel-bar span { background: #f472b6; opacity: 1; }
+.performance-funnel-card-dials { border-color: #4fd1fe; }
+.performance-funnel-card-pickups { border-color: #b794f4; }
+.performance-funnel-card-pickups .performance-funnel-bar span { background: #b794f4; opacity: 1; }
+.performance-funnel-card-booked { border-color: #ffcc33; }
+.performance-funnel-card-booked .performance-funnel-bar span { background: #ffcc33; opacity: 1; }
 
 .performance-funnel-label {
   display: block;

@@ -47,8 +47,8 @@
   flex: none;
   min-height: 32px;
   padding: 3px 6px;
-  border-bottom: 1px solid #1c1e22;
-  background: #0c0d0f;
+  border-bottom: 1px solid #3d4d61;
+  background: #2c3b4f;
 }
 
 .workflow-toolbar-btn {
@@ -60,7 +60,7 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: #e8eaed;
+  color: #e0e6ed;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -71,7 +71,7 @@
 }
 
 .workflow-toolbar-btn.is-selected {
-  color: #6b7078;
+  color: #6b7c94;
   opacity: 0.55;
 }
 
@@ -88,9 +88,9 @@
   min-height: 0;
   height: 100%;
   overflow: hidden;
-  border: 1px solid #1c1e22;
+  border: 1px solid #3d4d61;
   border-radius: 4px;
-  background-color: #060708;
+  background-color: #2a3545;
   background-image:
     radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0);
   background-size: 20px 20px;
@@ -147,7 +147,7 @@
 
 .workflow-edge {
   fill: none;
-  stroke: #f2f4f8;
+  stroke: #e0e6ed;
   stroke-width: 2.5;
   stroke-linecap: butt;
   stroke-linejoin: round;
@@ -155,13 +155,13 @@
 }
 
 .workflow-edge-arrow {
-  fill: #f2f4f8;
+  fill: #e0e6ed;
   opacity: 0.95;
   stroke: none;
 }
 
 .workflow-edge-output-cap {
-  stroke: #f2f4f8;
+  stroke: #e0e6ed;
   stroke-width: 3.5;
   stroke-linecap: butt;
   opacity: 0.98;
@@ -180,8 +180,8 @@
   position: absolute;
   width: 268px;
   border-radius: 8px;
-  border: 1px solid #2a2d33;
-  background: linear-gradient(168deg, #16181c 0%, #101114 48%, #0c0d10 100%);
+  border: 1px solid #4a5568;
+  background: linear-gradient(168deg, #3e4e63 0%, #344256 48%, #2c3b4f 100%);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.04) inset,
     0 12px 28px rgba(0, 0, 0, 0.45);
@@ -192,7 +192,7 @@
 .workflow-node.is-dragging {
   z-index: 20;
   box-shadow:
-    0 0 0 1px rgba(94, 106, 210, 0.35) inset,
+    0 0 0 1px rgba(79, 209, 254, 0.35) inset,
     0 18px 40px rgba(0, 0, 0, 0.55);
 }
 
@@ -209,7 +209,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px 10px;
-  border-bottom: 1px solid #252830;
+  border-bottom: 1px solid #3d4d61;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
   cursor: grab;
   border-radius: 8px 8px 0 0;
@@ -228,8 +228,8 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #b8c0d4;
-  background: rgba(94, 106, 210, 0.18);
-  border: 1px solid rgba(94, 106, 210, 0.28);
+  background: rgba(79, 209, 254, 0.18);
+  border: 1px solid rgba(79, 209, 254, 0.28);
 }
 
 .workflow-node-tag--green {
@@ -270,8 +270,8 @@
 .workflow-agent-dialog-prompt textarea {
   padding: 6px 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid #2a2d33;
-  background: #0a0b0d;
+  border: 1px solid #4a5568;
+  background: #2a3545;
   color: var(--ink-secondary);
   font-size: 12px;
 }
@@ -416,9 +416,9 @@
   gap: 2px;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #2a2d33;
+  border: 1px solid #4a5568;
   border-radius: 6px;
-  background: #0f1012;
+  background: #344256;
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -427,7 +427,7 @@
 
 .workflow-office-import-row:hover {
   border-color: #3d4350;
-  background: #14161a;
+  background: #3a4a5e;
 }
 
 .workflow-office-import-meta {
@@ -438,7 +438,7 @@
 .workflow-agent-seat {
   padding: 10px 10px 8px;
   border-radius: 6px;
-  border: 1px solid #2a2d33;
+  border: 1px solid #4a5568;
   background: rgba(0, 0, 0, 0.22);
 }
 
@@ -491,7 +491,7 @@
   font-size: 10px;
   color: var(--muted);
   border: 1px solid #333842;
-  background: #12141a;
+  background: #344256;
 }
 
 .workflow-agent-pill.is-live {
@@ -537,14 +537,14 @@
   display: flex;
   flex-direction: column;
   min-height: 132px;
-  background: #121418;
-  border: 1px solid #23252a;
+  background: #344256;
+  border: 1px solid #3d4d61;
   border-radius: 8px;
 }
 
 .workflow-pipeline-column-head {
   padding: 8px 8px 6px;
-  border-bottom: 1px solid #23252a;
+  border-bottom: 1px solid #3d4d61;
 }
 
 .workflow-pipeline-column-head h4 {
@@ -552,7 +552,7 @@
   font-size: 10px;
   font-weight: 590;
   line-height: 1.35;
-  color: #eceef1;
+  color: #e0e6ed;
 }
 
 .workflow-pipeline-column-count {
@@ -560,10 +560,10 @@
   margin-left: 4px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #23252a;
+  background: #3d4d61;
   font-size: 9px;
   font-weight: 510;
-  color: #b4bcc8;
+  color: #a0aec0;
   vertical-align: middle;
 }
 
@@ -571,7 +571,7 @@
   display: block;
   margin-top: 2px;
   font-size: 8px;
-  color: #6b7280;
+  color: #6b7c94;
 }
 
 .workflow-pipeline-column-list {
@@ -588,9 +588,9 @@
   gap: 5px;
   align-items: center;
   padding: 6px 6px 5px;
-  border: 1px solid #2a2d33;
+  border: 1px solid #4a5568;
   border-radius: 6px;
-  background: #16181c;
+  background: #3e4e63;
 }
 
 .workflow-pipeline-card-avatar {
@@ -600,10 +600,10 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  background: #23252a;
+  background: #3d4d61;
   font-size: 8px;
   font-weight: 600;
-  color: #c4cad4;
+  color: #a0aec0;
   letter-spacing: -0.02em;
 }
 
@@ -611,14 +611,14 @@
   font-size: 9px;
   font-weight: 500;
   line-height: 1.25;
-  color: #e8eaed;
+  color: #e0e6ed;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .workflow-pipeline-card--ready {
-  border-left: 3px solid #5e6ad2;
+  border-left: 3px solid #4fd1fe;
 }
 
 .workflow-pipeline-card--callback {
@@ -626,7 +626,7 @@
 }
 
 .workflow-pipeline-card--waiting {
-  border-left: 3px solid #6b7280;
+  border-left: 3px solid #6b7c94;
 }
 
 .workflow-pipeline-card--booked {
@@ -639,7 +639,7 @@
   padding: 0;
   max-width: 28rem;
   color: var(--ink);
-  background: #12141a;
+  background: #344256;
 }
 
 .workflow-agent-dialog::backdrop {

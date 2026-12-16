@@ -20,7 +20,7 @@ export function paintWaveformCanvas(canvas, level, samples) {
   const gap = 3;
   const barWidth = Math.max(2, (bounds.width - gap * (count - 1)) / count);
   const center = bounds.height / 2;
-  context.fillStyle = normalized > 0.82 ? "#e1b76d" : "#4cc38a";
+  context.fillStyle = normalized > 0.82 ? "#ffcc33" : "#48bb78";
   for (let index = 0; index < count; index += 1) {
     let magnitude = normalized;
     if (samples && samples.length) {

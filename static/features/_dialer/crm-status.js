@@ -83,13 +83,9 @@ export function renderCrmStatus() {
   const lead = queueProspect();
   const label = lead ? nextProspectLabel(lead) : "No prospect in the queue";
 
-  const primaryRow = document.createElement("div");
-  primaryRow.className = "crm-outcome-buttons-primary";
-  primaryRow.append(...PRIMARY_OUTCOMES.map((item) => buildButton(item, lead)));
-
   for (const target of dialerEls("crmStatusTarget")) target.textContent = label;
   for (const root of dialerEls("crmStatusButtons")) {
-    root.replaceChildren(primaryRow);
+    root.replaceChildren(...PRIMARY_OUTCOMES.map((item) => buildButton(item, lead)));
   }
 }
 

@@ -3,7 +3,7 @@
   max-height: none;
   margin: 36px 0 0;
   overflow: visible;
-  border-top: 1px solid #23252a;
+  border-top: 1px solid #3d4d61;
   background: transparent;
 }
 .dialer-document .call-monitor-disclosure[open] {
@@ -26,7 +26,7 @@
 }
 .dialer-document .monitor-activity { margin-left: auto; }
 .dialer-run-panel .call-monitor-title {
-  color: #f7f8f8;
+  color: #e0e6ed;
   font-size: 13px;
   font-weight: 590;
   letter-spacing: -0.011em;
@@ -58,16 +58,16 @@
 }
 .dialer-run-panel .dialed-prospect strong,
 .dialer-run-panel .dialed-prospect.is-empty strong {
-  color: #d0d6e0;
+  color: #c5cdd8;
   font-size: 13px;
   font-weight: 510;
   letter-spacing: 0;
 }
-.dialer-run-panel .dialed-prospect.is-empty strong { color: #8a8f98; font-weight: 400; }
+.dialer-run-panel .dialed-prospect.is-empty strong { color: #7a8da3; font-weight: 400; }
 .dialer-run-panel .dialed-prospect span { font-size: 13px; }
 .dialer-run-panel .monitor-subheading {
   margin-bottom: 6px;
-  color: #8a8f98;
+  color: #7a8da3;
   font-size: 12px;
   font-weight: 450;
 }
@@ -84,9 +84,9 @@
   max-height: 140px;
   flex: none;
   padding: 8px 12px;
-  border: 1px solid #23252a;
+  border: 1px solid #3d4d61;
   border-radius: 8px;
-  background: #08090a;
+  background: #2c3b4f;
 }
 .dialer-run-panel .live-transcript .transcript-entry p,
 .dialer-run-panel .transcript-entry p {

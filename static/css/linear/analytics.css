@@ -17,14 +17,14 @@
 
 .analytics-subject {
   margin: 0.25rem 0 0;
-  color: var(--text-secondary, #8b8d94);
+  color: var(--text-secondary, #8b9cb3);
   font-size: 0.875rem;
 }
 
 .analytics-updated {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--text-secondary, #8b8d94);
+  color: var(--text-secondary, #8b9cb3);
 }
 
 .analytics-summary {
@@ -33,7 +33,7 @@
 }
 
 .analytics-empty {
-  color: var(--text-secondary, #8b8d94);
+  color: var(--text-secondary, #8b9cb3);
   font-size: 0.9rem;
 }
 
@@ -43,7 +43,7 @@
 
 .team-script-analytics {
   margin-top: 1rem;
-  border-top: 1px solid var(--border-subtle, #2a2b30);
+  border-top: 1px solid var(--border-subtle, #4a5568);
   padding-top: 0.75rem;
 }
 
@@ -63,7 +63,7 @@
 
 .team-script-actions .button-link {
   font-size: 0.875rem;
-  color: var(--accent, #5b8def);
+  color: var(--accent, #4fd1fe);
   background: none;
   border: none;
   cursor: pointer;
