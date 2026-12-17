@@ -8,6 +8,22 @@ from typing import Any
 
 LEAD_TIERS = ("A", "B", "C", "D")
 
+# Minimum to enter the dialer: phone. Defaults applied for the rest on import / manual add.
+CORE_IMPORT_REQUIRED_KEYS = ("phone",)
+# Always present on a lead row so dialer, pool, pipeline, and CRM table can function.
+CORE_IMPORT_ENSURED_KEYS = (
+    "company",
+    "contact_name",
+    "status",
+    "timezone",
+    "pipeline_status",
+    "pipeline_step",
+    "lead_tier",
+)
+
+IMPORT_FIELDS_KEY = "import_fields"
+IMPORT_FIELD_KEY_PREFIX = "import:"
+
 REMOVED_HEADER_TOKENS = frozenset({
     "score",
     "websitephone",
@@ -93,6 +109,7 @@ PROSPECT_DB_COLUMNS = (
     "passed_at",
     "agent_reserved_name",
     "agent_reserved_id",
+    "import_fields",
 )
 
 REP_FACING_KEYS = (
@@ -283,6 +300,69 @@ _HEADER_TO_FIELD = {
 _IGNORE_HEADERS = REMOVED_HEADER_TOKENS | frozenset({"id", "uuid", "leadid", "prospectid"})
 
 
+def import_field_slug(label: str) -> str:
+    text = re.sub(r"[^a-z0-9]+", "_", str(label or "").strip().lower())
+    text = text.strip("_")
+    return text or "column"
+
+
+def merge_import_column_catalog(catalog, entries):
+    """Merge {key, label} entries; stable order (existing first, then new)."""
+    if not isinstance(catalog, list):
+        catalog = []
+    by_key = {str(item.get("key") or ""): item for item in catalog if isinstance(item, dict) and item.get("key")}
+    for entry in entries or []:
+        if not isinstance(entry, dict):
+            continue
+        key = str(entry.get("key") or "").strip()
+        label = str(entry.get("label") or "").strip()
+        if not key or not label:
+            continue
+        if key in by_key:
+            by_key[key]["label"] = label
+        else:
+            by_key[key] = {"key": key, "label": label}
+    ordered_keys = [item["key"] for item in catalog if item.get("key") in by_key]
+    for key in by_key:
+        if key not in ordered_keys:
+            ordered_keys.append(key)
+    return [by_key[key] for key in ordered_keys]
+
+
+def ensure_core_lead_fields(lead: dict) -> dict:
+    """Fill core workflow keys when missing (after CSV / manual import)."""
+    if not isinstance(lead, dict):
+        return lead
+    from shared.pipeline_lifecycle import DEFAULT_PIPELINE_STATUS
+
+    defaults = {
+        "company": "",
+        "contact_name": "",
+        "status": "new",
+        "timezone": "Unknown",
+        "pipeline_status": DEFAULT_PIPELINE_STATUS,
+        "pipeline_step": DEFAULT_PIPELINE_STATUS,
+        "lead_tier": "C",
+    }
+    for key, value in defaults.items():
+        if lead.get(key) in (None, ""):
+            lead[key] = value
+    if not lead.get("pipeline_step"):
+        lead["pipeline_step"] = lead.get("pipeline_status") or DEFAULT_PIPELINE_STATUS
+    if not isinstance(lead.get(IMPORT_FIELDS_KEY), dict):
+        lead[IMPORT_FIELDS_KEY] = {}
+    return lead
+
+
+def lead_import_field_value(lead: dict, slug: str) -> str:
+    extra = lead.get(IMPORT_FIELDS_KEY)
+    if isinstance(extra, dict):
+        value = extra.get(slug)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return ""
+
+
 def map_csv_header(label: str) -> str | None:
     key = normalize_header(label)
     if key in _IGNORE_HEADERS:
@@ -316,6 +396,10 @@ def normalize_legacy_lead(lead: dict) -> dict:
     for key, default in _PIPELINE_CARD_FIELD_DEFAULTS.items():
         if key not in lead or lead.get(key) is None:
             lead[key] = default if default is not None else ""
+    if lead.get(IMPORT_FIELDS_KEY) is None:
+        lead[IMPORT_FIELDS_KEY] = {}
+    elif not isinstance(lead.get(IMPORT_FIELDS_KEY), dict):
+        lead[IMPORT_FIELDS_KEY] = {}
     return lead
 
 
@@ -384,6 +468,10 @@ def row_from_db(record: dict) -> dict:
     if str(disp_field or "") == "booked":
         lead["last_call_disposition"] = SITE_WALK_BOOKED_DISPOSITION
     lead["days_since_signal"] = days_since_signal(lead)
+    if lead.get(IMPORT_FIELDS_KEY) is None:
+        lead[IMPORT_FIELDS_KEY] = {}
+    elif not isinstance(lead.get(IMPORT_FIELDS_KEY), dict):
+        lead[IMPORT_FIELDS_KEY] = {}
     return normalize_legacy_lead(lead)
 
 

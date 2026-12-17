@@ -14,6 +14,7 @@ export function mergeLiveState(live) {
   const pipelineRevision = state.pipeline_revision;
   const leadsPagination = state.leads_pagination;
   const stateOptions = state.state_options;
+  const importColumns = state.import_columns;
   Object.assign(state, live);
   if (!Object.prototype.hasOwnProperty.call(live, "leads")) state.leads = leads;
   if (!Object.prototype.hasOwnProperty.call(live, "pool")) state.pool = pool;
@@ -23,6 +24,7 @@ export function mergeLiveState(live) {
   if (!Object.prototype.hasOwnProperty.call(live, "pipeline_revision")) state.pipeline_revision = pipelineRevision;
   if (!Object.prototype.hasOwnProperty.call(live, "leads_pagination")) state.leads_pagination = leadsPagination;
   if (!Object.prototype.hasOwnProperty.call(live, "state_options")) state.state_options = stateOptions;
+  if (!Object.prototype.hasOwnProperty.call(live, "import_columns")) state.import_columns = importColumns;
   if (live.pipeline_steps?.length) {
     state.pipeline_steps = live.pipeline_steps;
     state.pipeline_revision = live.pipeline_revision ?? state.pipeline_revision;
@@ -73,6 +75,7 @@ export function applyLeadsCatalog(catalog, { append = false } = {}) {
   state.timezone_groups = catalog.timezone_groups || [];
   state.business_type_options = catalog.business_type_options || [];
   state.counts = catalog.counts || state.counts;
+  if (Array.isArray(catalog.import_columns)) state.import_columns = catalog.import_columns;
 }
 
 export async function fetchLeadsCatalog(options = {}) {

@@ -3,7 +3,7 @@ import { selectedLeadIds, selection } from "./selection.js";
 import { byId, setText } from "../../_core/format.js";
 import { setDashboardTab } from "../../core.js";
 import { appendLeadRows } from "./rows.js";
-import { LEAD_COLUMNS, TRAILING_COLUMNS, crmTableSignature, currentColumnSort, filteredLeads, setColumnSort, syncPipelineStatusFilter, syncStateFilter, toggleColumnSort } from "./query.js";
+import { TRAILING_COLUMNS, crmTableColumns, crmTableSignature, currentColumnSort, filteredLeads, setColumnSort, syncPipelineStatusFilter, syncStateFilter, toggleColumnSort } from "./query.js";
 
 let lastCrmTableSignature = null;
 
@@ -165,7 +165,7 @@ export function renderTable() {
   selectAllCell.append(selectAll);
   head.append(selectAllCell);
 
-  for (const column of LEAD_COLUMNS) head.append(headerCell(column));
+  for (const column of crmTableColumns()) head.append(headerCell(column));
   for (const column of TRAILING_COLUMNS) head.append(headerCell(column));
   appendLeadRows(body, leads, renderTable);
   const empty = byId("emptyState");

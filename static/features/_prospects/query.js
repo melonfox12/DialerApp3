@@ -48,7 +48,17 @@ export function locationText(lead, key) {
 }
 
 export function importedColumns() {
-  return [];
+  const catalog = state.import_columns || [];
+  return catalog.map((item) => ({
+    label: String(item.label || item.key || "Column"),
+    key: `import:${String(item.key || "").trim()}`,
+    importSlug: String(item.key || "").trim(),
+    kind: "text",
+  })).filter((column) => column.importSlug);
+}
+
+export function crmTableColumns() {
+  return [...LEAD_COLUMNS, ...importedColumns()];
 }
 
 export function syncPipelineStatusFilter() {
@@ -125,6 +135,9 @@ export function filteredLeads() {
       lead.website,
       lead.score_reasons,
       lead.status,
+      ...(lead.import_fields && typeof lead.import_fields === "object"
+        ? Object.values(lead.import_fields)
+        : []),
     ];
     return values.some((value) => String(value ?? "").toLocaleLowerCase().includes(query));
   });
@@ -136,6 +149,7 @@ export function crmTableSignature() {
   return JSON.stringify([
     columnSort,
     byId("stateFilter")?.value || "",
+    state.import_columns || [],
     state.pending_outcome?.id || null,
     state.leads.map((lead) => [
       lead.id,
@@ -152,13 +166,14 @@ export function crmTableSignature() {
       lead.scheduled_until,
       lead.score_reasons,
       lead.transcript?.length || 0,
+      lead.import_fields || {},
     ]),
   ]);
 }
 
 function columnKind(key) {
   if (key === "pipeline_status") return "pipeline";
-  const column = [...LEAD_COLUMNS, ...TRAILING_COLUMNS].find((item) => item.key === key);
+  const column = [...crmTableColumns(), ...TRAILING_COLUMNS].find((item) => item.key === key);
   return column?.kind || "text";
 }
 
@@ -199,6 +214,13 @@ function sortValue(lead) {
   }
   if (key === "notes") {
     return String(lead.score_reasons || "").trim() || null;
+  }
+  if (key.startsWith("import:")) {
+    const slug = key.slice("import:".length);
+    const extra = lead.import_fields;
+    if (!extra || typeof extra !== "object") return null;
+    const text = String(extra[slug] ?? "").trim();
+    return text || null;
   }
   return String(lead[key] || "").trim() || null;
 }

@@ -67,7 +67,17 @@ def location_text(lead, key):
         return direct
     fields = (lead or {}).get("fields") or {}
     if not isinstance(fields, dict):
-        return ""
+        fields = {}
+    from shared.prospect_schema import IMPORT_FIELDS_KEY, lead_import_field_value
+
+    extra = (lead or {}).get(IMPORT_FIELDS_KEY) or {}
+    if isinstance(extra, dict):
+        direct_extra = lead_import_field_value(lead or {}, str(key or "").strip().lower())
+        if direct_extra:
+            return direct_extra
+        for label, value in extra.items():
+            if str(label or "").strip().lower() == str(key).lower() and str(value or "").strip():
+                return str(value).strip()
     for label, value in fields.items():
         if str(label or "").strip().lower() == str(key).lower() and str(value or "").strip():
             return str(value).strip()

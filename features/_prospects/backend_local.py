@@ -9,7 +9,13 @@ from pathlib import Path
 from features._prospects.csv_export import csv_bytes_for
 from features._prospects.csv_import import build_manual_lead, parse_csv
 from shared.infra import utc_now
-from shared.prospect_schema import active_leads, normalize_legacy_lead
+from shared.prospect_schema import (
+    IMPORT_FIELDS_KEY,
+    active_leads,
+    import_field_slug,
+    merge_import_column_catalog,
+    normalize_legacy_lead,
+)
 
 PART_LINE_LIMIT = 150
 
@@ -66,7 +72,65 @@ class LocalBackend:
         self.lock = threading.RLock()
         self.leads = []
         self.revision = 0
+        self._import_columns = []
         self.load()
+
+    def _import_columns_path(self):
+        if self.path.is_dir() or not self.path.suffix:
+            return self.path / "import-columns.json"
+        return self.path.with_name("import-columns.json")
+
+    def _load_import_columns(self):
+        path = self._import_columns_path()
+        try:
+            if path.is_file():
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(data, list):
+                    self._import_columns = [
+                        item for item in data if isinstance(item, dict) and item.get("key") and item.get("label")
+                    ]
+                    return
+        except (OSError, json.JSONDecodeError):
+            pass
+        self._import_columns = []
+
+    def _save_import_columns(self):
+        path = self._import_columns_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_suffix(".json.tmp")
+        temp.write_text(json.dumps(self._import_columns, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        temp.replace(path)
+
+    def _derive_import_columns_from_leads(self):
+        entries = {}
+        for lead in self.leads:
+            extra = lead.get(IMPORT_FIELDS_KEY) or {}
+            if not isinstance(extra, dict):
+                continue
+            for slug in extra:
+                if slug not in entries:
+                    entries[slug] = slug.replace("_", " ").title()
+        return [{"key": key, "label": entries[key]} for key in sorted(entries)]
+
+    def import_columns(self):
+        with self.lock:
+            if not self._import_columns:
+                derived = self._derive_import_columns_from_leads()
+                if derived:
+                    self._import_columns = derived
+            return [dict(item) for item in self._import_columns]
+
+    def merge_import_columns(self, entries):
+        with self.lock:
+            self._import_columns = merge_import_column_catalog(self._import_columns, entries)
+            self._save_import_columns()
+            return [dict(item) for item in self._import_columns]
+
+    def _finalize_imported_lead(self, lead):
+        extras = lead.pop("_import_extra_columns", None)
+        if extras:
+            self.merge_import_columns(extras)
+        return lead
 
     def _stores_parts(self):
         return self.path.is_dir() or self.path.suffix == ""
@@ -82,6 +146,7 @@ class LocalBackend:
                     self.leads = [normalize_legacy_lead(lead) for lead in raw]
             except (OSError, json.JSONDecodeError):
                 self.leads = []
+            self._load_import_columns()
             self.expire_due(save=False)
 
     def save(self):
@@ -137,6 +202,7 @@ class LocalBackend:
         with self.lock:
             self.expire_due(save=False)
             lead = build_manual_lead(payload, self.phones_for_import_dedupe())
+            self._finalize_imported_lead(lead)
             if not lead.get("id"):
                 lead["id"] = str(uuid.uuid4())
             self.leads.append(lead)
@@ -147,6 +213,8 @@ class LocalBackend:
         with self.lock:
             self.expire_due(save=False)
             leads, info = parse_csv(data, self.phones_for_import_dedupe())
+            if info.get("extra_columns"):
+                self.merge_import_columns(info["extra_columns"])
             for lead in leads:
                 if not lead.get("id"):
                     lead["id"] = str(uuid.uuid4())
@@ -154,6 +222,7 @@ class LocalBackend:
             self.save()
             info["added"] = len(leads)
             info["total"] = len(active_leads(self.leads))
+            info["import_columns"] = self.import_columns()
             return info
 
 

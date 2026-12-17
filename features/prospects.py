@@ -220,6 +220,12 @@ class ProspectStore:
     def known_phones_for_import(self):
         return tuple(self.backend.phones_for_import_dedupe())
 
+    def import_columns(self):
+        getter = getattr(self.backend, "import_columns", None)
+        if callable(getter):
+            return getter()
+        return []
+
     def _normalize_lead_rows(self, leads):
         return [
             lead for lead in leads

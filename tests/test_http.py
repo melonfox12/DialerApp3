@@ -220,6 +220,8 @@ class HttpContractTests(unittest.TestCase):
                 "pipeline_status_defaulted",
                 "skipped",
                 "total",
+                "extra_columns",
+                "import_columns",
             ),
         )
         self.assert_keys(payload["state"], STATE_KEYS)

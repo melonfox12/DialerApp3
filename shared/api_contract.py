@@ -72,6 +72,7 @@ LEADS_CATALOG_KEYS = (
     "dial_records_version",
     "dials_version",
     "global_dialer_pool",
+    "import_columns",
     "leads",
     "leads_pagination",
     "leads_version",

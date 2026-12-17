@@ -52,6 +52,7 @@ def crm_catalog(state, leads=None):
             "calling": 0,
             "booked": sum(lead["status"] == "booked" for lead in leads),
         },
+        "import_columns": state.crm.import_columns(),
     }
 
 

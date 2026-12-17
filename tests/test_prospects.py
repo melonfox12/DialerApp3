@@ -111,6 +111,36 @@ class ManualProspectTests(unittest.TestCase):
         self.assertEqual(lead["city"], "Arlington")
         self.assertEqual(lead["company"], "Engines")
 
+    def test_csv_maps_core_headers_and_preserves_extra_columns(self):
+        sample = (
+            "Prospect,Company,Phone,Custom territory notes,Lot size acres\n"
+            "Ada,Engines,2025550199,North county,2.5\n"
+        )
+        leads, info = parse_csv(sample.encode("utf-8"))
+        self.assertEqual(len(leads), 1)
+        lead = leads[0]
+        self.assertEqual(lead["contact_name"], "Ada")
+        self.assertEqual(lead["phone"], "+12025550199")
+        self.assertEqual(lead["status"], "new")
+        self.assertEqual(lead["import_fields"]["custom_territory_notes"], "North county")
+        self.assertEqual(lead["import_fields"]["lot_size_acres"], "2.5")
+        keys = {item["key"] for item in info["extra_columns"]}
+        self.assertIn("custom_territory_notes", keys)
+        self.assertIn("lot_size_acres", keys)
+
+    def test_csv_import_merges_column_catalog(self):
+        with tempfile.TemporaryDirectory() as directory:
+            crm = ProspectStore(Path(directory) / "crm.json")
+            csv_body = (
+                b"Name,Phone,Referral source\n"
+                b"Ada,2025550199,Partner A\n"
+            )
+            info = crm.add_csv(csv_body)
+            labels = {item["key"]: item["label"] for item in info["import_columns"]}
+            self.assertEqual(labels.get("referral_source"), "Referral source")
+            saved = crm.snapshot()[0]
+            self.assertEqual(saved["import_fields"]["referral_source"], "Partner A")
+
     def test_editing_city_updates_lead(self):
         with tempfile.TemporaryDirectory() as directory:
             crm = ProspectStore(Path(directory) / "crm.json")

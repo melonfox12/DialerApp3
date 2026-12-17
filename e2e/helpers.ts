@@ -22,6 +22,53 @@ export async function goToPipelineTab(page: Page): Promise<void> {
   await expect(page.locator('#pipelineBoard')).toBeVisible();
 }
 
+export async function goToProspectsTab(page: Page): Promise<void> {
+  await page.locator('#prospectsTabButton').click();
+  await expect(page.locator('#prospectsTabPanel')).toBeVisible();
+  await expect(page.locator('#crmTable')).toBeVisible({ timeout: 15_000 });
+}
+
+export async function importCsv(
+  request: APIRequestContext,
+  csvBody: string,
+): Promise<{ import: Record<string, unknown>; state?: Record<string, unknown> }> {
+  const response = await request.post('/api/import', {
+    data: csvBody,
+    headers: { 'Content-Type': 'text/csv' },
+  });
+  expect(response.ok(), `CSV import failed ${response.status()}: ${await response.text()}`).toBeTruthy();
+  return (await response.json()) as { import: Record<string, unknown>; state?: Record<string, unknown> };
+}
+
+export type LeadCatalogRow = {
+  id: string;
+  contact_name?: string;
+  city?: string;
+  category?: string;
+  import_fields?: Record<string, string>;
+};
+
+export async function findLeadInCatalog(
+  request: APIRequestContext,
+  match: (lead: LeadCatalogRow) => boolean,
+): Promise<{ lead: LeadCatalogRow; import_columns: { key: string; label: string }[] }> {
+  for (let offset = 0; offset < 2000; offset += 50) {
+    const response = await request.get(`/api/leads?offset=${offset}&limit=50`);
+    expect(response.ok()).toBeTruthy();
+    const catalog = (await response.json()) as {
+      leads?: LeadCatalogRow[];
+      import_columns?: { key: string; label: string }[];
+      leads_pagination?: { has_more?: boolean };
+    };
+    const lead = catalog.leads?.find(match);
+    if (lead?.id) {
+      return { lead, import_columns: catalog.import_columns || [] };
+    }
+    if (!catalog.leads_pagination?.has_more) break;
+  }
+  throw new Error('Lead not found in CRM catalog');
+}
+
 /** Reload so poller picks up API-side lead mutations before pipeline assertions. */
 export async function reloadApp(page: Page): Promise<void> {
   await page.goto('/');

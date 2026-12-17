@@ -2,7 +2,7 @@ import { selectedLeadIds, selection } from "./selection.js";
 import { createCrmStatusSelect, createPipelineStatusSelect } from "../../_core/format.js";
 import { prospectDisplayName } from "../../_core/format.js";
 import { formatPhoneNumber } from "../../_core/phone.js";
-import { LEAD_COLUMNS } from "./query.js";
+import { crmTableColumns } from "./query.js";
 import { appendNotesCell } from "../../_core/notes.js";
 import { openTranscript } from "./transcript.js";
 import { openLeadDetail } from "./lead-detail.js";
@@ -54,7 +54,7 @@ export function appendLeadRows(body, leads, onSelection) {
     selectionCell.append(checkbox);
     row.append(selectionCell);
 
-    for (const column of LEAD_COLUMNS) appendLeadColumn(row, lead, column);
+    for (const column of crmTableColumns()) appendLeadColumn(row, lead, column);
 
     appendNotesCell(row, lead, { compact: true });
 
@@ -83,7 +83,21 @@ function statusCell(lead) {
   return cell;
 }
 
+function importFieldValue(lead, slug) {
+  const extra = lead.import_fields;
+  if (!extra || typeof extra !== "object") return "";
+  const value = extra[slug];
+  return value === null || value === undefined ? "" : String(value).trim();
+}
+
 function appendLeadColumn(row, lead, column) {
+  if (column.key?.startsWith("import:")) {
+    const slug = column.importSlug || column.key.slice("import:".length);
+    const value = importFieldValue(lead, slug);
+    const fieldKey = `import.${slug}`;
+    row.append(dataCell(fieldInput(lead, fieldKey, value, column.label)));
+    return;
+  }
   if (column.key === "status") {
     row.append(statusCell(lead));
     return;

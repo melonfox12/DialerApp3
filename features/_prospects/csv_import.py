@@ -7,7 +7,16 @@ from decimal import Decimal, InvalidOperation
 from io import StringIO
 
 from shared.infra import utc_now
-from shared.prospect_schema import LEAD_TIERS, display_name, map_csv_header, normalize_header
+from shared.prospect_schema import (
+    IMPORT_FIELDS_KEY,
+    LEAD_TIERS,
+    display_name,
+    ensure_core_lead_fields,
+    import_field_slug,
+    map_csv_header,
+    merge_import_column_catalog,
+    normalize_header,
+)
 from shared.prospect_tags import apply_tag_field, map_tag_csv_header
 from shared.pipeline_lifecycle import (
     DEFAULT_PIPELINE_STATUS,
@@ -225,6 +234,8 @@ def _blank_lead():
         "next_action_date": None,
         "next_action_time": None,
         "next_action_set_manually": False,
+        IMPORT_FIELDS_KEY: {},
+        "fields": {},
     }
 
 
@@ -316,15 +327,41 @@ def _coerce_bool_field(value):
     return None
 
 
+def _store_import_extra(lead, header, value, catalog_entries):
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return
+    label = str(header or "").strip()
+    if not label:
+        return
+    slug = import_field_slug(label)
+    extra = lead.setdefault(IMPORT_FIELDS_KEY, {})
+    if not isinstance(extra, dict):
+        extra = {}
+        lead[IMPORT_FIELDS_KEY] = extra
+    extra[slug] = _text(value, limit=2000)
+    catalog_entries[slug] = label
+
+
 def parse_csv(data, known_phones=()):
     rows = _read_csv(data)
     if not rows:
-        return [], {"duplicates": 0, "skipped": 0, "columns": [], "total": 0, "added": 0}
+        return [], {
+            "duplicates": 0,
+            "skipped": 0,
+            "columns": [],
+            "extra_columns": [],
+            "total": 0,
+            "added": 0,
+        }
     headers = rows[0]
     records = rows[1:]
     columns = [str(h).strip() for h in headers]
     mapped = []
     for header in headers:
+        if is_pipeline_status_column_header(header):
+            mapped.append("__pipeline__")
+            continue
         field = map_tag_csv_header(header) or map_csv_header(header)
         mapped.append(field)
 
@@ -339,17 +376,24 @@ def parse_csv(data, known_phones=()):
     duplicates = skipped = 0
     pipeline_status_counts = {}
     pipeline_defaulted = 0
+    catalog_entries = {}
     for row in records:
         lead = _blank_lead()
         score_fallback = None
         for index, cell in enumerate(row):
+            if not str(cell).strip():
+                continue
             field = mapped[index] if index < len(mapped) else None
-            if not field or not str(cell).strip():
+            header = headers[index] if index < len(headers) else ""
+            if field == "__pipeline__":
                 continue
             if field == "__score_fallback__":
                 score_fallback = cell
                 continue
-            _assign_field(lead, field, cell)
+            if field:
+                _assign_field(lead, field, cell)
+                continue
+            _store_import_extra(lead, header, cell, catalog_entries)
         if lead.get("lead_score") is None and score_fallback is not None:
             _assign_field(lead, "lead_score", score_fallback)
         phone = lead.get("phone")
@@ -378,12 +422,15 @@ def parse_csv(data, known_phones=()):
         from shared.next_action import apply_next_action_defaults
 
         apply_next_action_defaults(lead, lead["pipeline_status"], {})
+        ensure_core_lead_fields(lead)
         pipeline_status_counts[lead["pipeline_status"]] = pipeline_status_counts.get(lead["pipeline_status"], 0) + 1
         leads.append(lead)
+    extra_columns = [{"key": key, "label": catalog_entries[key]} for key in sorted(catalog_entries)]
     return leads, {
         "duplicates": duplicates,
         "skipped": skipped,
         "columns": columns,
+        "extra_columns": extra_columns,
         "added": 0,
         "total": 0,
         "pipeline_status_counts": pipeline_status_counts,
@@ -421,6 +468,19 @@ def build_manual_lead(payload, known_phones=()):
         lead["booked_at"] = utc_now().isoformat()
     if "transcript" in payload:
         lead["transcript"] = _manual_transcript(payload.get("transcript"))
+    extra_catalog = {}
+    from shared.prospect_schema import PROSPECT_DB_COLUMNS
+
+    known = set(PROSPECT_DB_COLUMNS) | set(_blank_lead().keys()) | {"id", "transcript", "status"}
+    for key, value in payload.items():
+        if key in known or value in (None, ""):
+            continue
+        _store_import_extra(lead, str(key), value, extra_catalog)
+    ensure_core_lead_fields(lead)
+    if extra_catalog:
+        lead["_import_extra_columns"] = [
+            {"key": slug, "label": extra_catalog[slug]} for slug in sorted(extra_catalog)
+        ]
     return lead
 
 
@@ -450,8 +510,33 @@ def update_lead_fields(lead, payload, known_phones=()):
         "pipeline_history",
         "status_history",
     }
+    if "import_fields" in payload and isinstance(payload.get("import_fields"), dict):
+        extra = lead.setdefault(IMPORT_FIELDS_KEY, {})
+        if not isinstance(extra, dict):
+            extra = {}
+            lead[IMPORT_FIELDS_KEY] = extra
+        for slug, value in payload["import_fields"].items():
+            key_slug = import_field_slug(str(slug))
+            if not key_slug:
+                continue
+            before = extra.get(key_slug)
+            extra[key_slug] = _text(value, limit=2000)
+            if extra.get(key_slug) != before:
+                changed = True
+
     for key, value in payload.items():
-        if key in ("phone", "id"):
+        if key in ("phone", "id", "import_fields"):
+            continue
+        if key.startswith("import."):
+            slug = import_field_slug(key.removeprefix("import."))
+            extra = lead.setdefault(IMPORT_FIELDS_KEY, {})
+            if not isinstance(extra, dict):
+                extra = {}
+                lead[IMPORT_FIELDS_KEY] = extra
+            before = extra.get(slug)
+            extra[slug] = _text(value, limit=2000)
+            if extra.get(slug) != before:
+                changed = True
             continue
         if key not in allowed:
             continue

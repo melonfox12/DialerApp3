@@ -7,8 +7,10 @@ from features._prospects.csv_export import csv_bytes_for
 from features._prospects.csv_import import build_manual_lead, parse_csv
 from shared.infra import utc_now
 from shared.prospect_schema import (
+    IMPORT_FIELDS_KEY,
     active_leads,
     db_payload_from_lead,
+    merge_import_column_catalog,
     row_from_db,
 )
 
@@ -22,6 +24,8 @@ class SupabaseBackend:
         self.lock = threading.RLock()
         self._cache = None
         self.revision = 0
+        self._import_columns = []
+        self._import_columns_from_labels = {}
 
     def _scope(self, params=None):
         scoped = dict(params or {})
@@ -31,6 +35,37 @@ class SupabaseBackend:
 
     def _touch(self):
         self.revision += 1
+        self._import_columns = []
+
+    def _derive_import_columns(self, leads):
+        labels = dict(self._import_columns_from_labels)
+        for lead in leads:
+            extra = lead.get(IMPORT_FIELDS_KEY) or {}
+            if not isinstance(extra, dict):
+                continue
+            for slug in extra:
+                labels.setdefault(slug, slug.replace("_", " ").title())
+        return [{"key": key, "label": labels[key]} for key in sorted(labels)]
+
+    def import_columns(self):
+        with self.lock:
+            if not self._import_columns:
+                self._import_columns = self._derive_import_columns(self._all())
+            return [dict(item) for item in self._import_columns]
+
+    def merge_import_columns(self, entries):
+        with self.lock:
+            for entry in entries or []:
+                if isinstance(entry, dict) and entry.get("key"):
+                    self._import_columns_from_labels[str(entry["key"])] = str(entry.get("label") or entry["key"])
+            self._import_columns = merge_import_column_catalog(self.import_columns(), entries or [])
+            return [dict(item) for item in self._import_columns]
+
+    def _finalize_imported_lead(self, lead):
+        extras = lead.pop("_import_extra_columns", None)
+        if extras:
+            self.merge_import_columns(extras)
+        return lead
 
     def bump_revision(self):
         self._touch()
@@ -137,6 +172,7 @@ class SupabaseBackend:
             leads = self._all()
             self._expire(leads)
             lead = build_manual_lead(payload, self.phones_for_import_dedupe())
+            self._finalize_imported_lead(lead)
             created = self._insert(lead)
             leads.append(created)
             self._touch()
@@ -147,13 +183,17 @@ class SupabaseBackend:
             leads = self._all()
             self._expire(leads)
             additions, info = parse_csv(data, self.phones_for_import_dedupe())
+            if info.get("extra_columns"):
+                self.merge_import_columns(info["extra_columns"])
             for lead in additions:
                 self._insert(lead)
             leads.extend(additions)
             info["added"] = len(additions)
             info["total"] = len(active_leads(leads))
+            info["import_columns"] = self.import_columns()
             if additions:
                 self._touch()
+                info["import_columns"] = self.import_columns()
             return info
 
     def leads_locked(self):
