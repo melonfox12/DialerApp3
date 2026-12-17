@@ -26,7 +26,7 @@ def record_prospect_routing(lead, *, disposition=None, source="status"):
     lead = lead or {}
     lead_id = str(lead.get("id") or "")
     status = str(lead.get("status") or "")
-    pipeline_step = str(lead.get("pipeline_step") or "")
+    pipeline_step = str(lead.get("pipeline_step") or lead.get("pipeline_status") or "")
     dial_lists = []
     if matches_dial_pool(lead, "new", moment):
         dial_lists.append("new")
