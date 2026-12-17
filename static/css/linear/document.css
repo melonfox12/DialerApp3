@@ -221,9 +221,36 @@
 }
 .prospect-notes-panel-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+.call-script-panel-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.call-script-edit-toggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #4a5568;
+  border-radius: 6px;
+  background: #344256;
+  color: #c5cdd8;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.call-script-edit-toggle:hover {
+  border-color: #4fd1fe;
+  color: #ffffff;
+}
+.call-script-edit-toggle[aria-pressed="true"] {
+  border-color: #4fd1fe;
+  background: #2a3d52;
+  color: #4fd1fe;
 }
 .prospect-notes-panel-head h3 {
   margin: 0;
@@ -275,6 +302,40 @@
   min-height: 0;
   flex: 1 1 auto;
   overflow: hidden;
+}
+.call-script-picker-label {
+  margin: 0;
+  color: #7a8da3;
+  font-size: 11px;
+  font-weight: 510;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.call-script-picker {
+  width: 100%;
+}
+.call-script-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.call-script-name-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #4a5568;
+  border-radius: 8px;
+  background: #2a2d35;
+  color: #e0e6ed;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  padding: 8px 10px;
+}
+.call-script-name-input:hover,
+.call-script-name-input:focus {
+  border-color: #4fd1fe;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(79, 209, 254, 0.25);
 }
 .call-script-toolbar {
   display: flex;

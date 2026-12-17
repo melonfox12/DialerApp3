@@ -224,9 +224,9 @@ def _active_script_fields(state):
         return {}
     prefs = store.load_prefs(user_id)
     return {
-        "script_industry": prefs.get("industry") or "",
-        "script_prospect_type": prefs.get("prospect_type") or "",
-        "script_variation": prefs.get("variation"),
+        "script_industry": prefs.get("active_script_id") or "",
+        "script_prospect_type": prefs.get("script_name") or "",
+        "script_variation": 1,
     }
 
 

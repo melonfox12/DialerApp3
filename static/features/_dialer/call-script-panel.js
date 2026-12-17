@@ -1,90 +1,49 @@
 import { postJson, request } from "../../_core/api.js";
 import { dialerEls, setDialerText } from "../../_core/format.js";
 import { showToast } from "../../_core/notify.js";
-import {
-  activeCallLeadForScript,
-  mergeCallScriptWithProspect,
-} from "./call-script-merge.js";
-import { formatCallScriptHtml } from "./call-script-format.js";
 
-const vocabulary = JSON.parse(document.getElementById("vocabulary").textContent);
-
-const MODE_STORAGE_KEY = "prospect-desk-script-mode";
-const ENABLED_STORAGE_KEY = "prospect-desk-script-enabled";
-const MODE_SIMPLE = "simple";
-const MODE_ADVANCED = "advanced";
-
-function builtInScriptBody() {
-  const text = vocabulary.defaultCallScriptBody;
-  return typeof text === "string" ? text : "";
-}
-
-function defaultPanelPayload() {
-  return {
-    industries: vocabulary.callScriptIndustries || [],
-    prospect_types: vocabulary.callScriptProspectTypes || [],
-    variations: vocabulary.callScriptVariations || [],
-    industry: vocabulary.defaultCallScriptIndustry || "",
-    prospect_type: vocabulary.defaultCallScriptProspectType || "",
-    variation: vocabulary.defaultCallScriptVariation || 1,
-    body: builtInScriptBody(),
-  };
-}
+const CREATE_VALUE = "__create__";
 
 const panel = {
-  industries: [],
-  prospect_types: [],
-  variations: [],
-  industry: "",
-  prospect_type: "",
-  variation: 1,
+  scripts: [],
+  script_id: "",
+  name: "",
   body: "",
-  templateBody: "",
-  formattedMerged: "",
   loaded: false,
   loading: false,
-  mode: MODE_SIMPLE,
-  displayEnabled: true,
+  bodyEditing: false,
 };
 
 let bound = false;
 let saveTimer = null;
 let switching = false;
 
-function readStoredMode() {
-  const stored = localStorage.getItem(MODE_STORAGE_KEY);
-  return stored === MODE_ADVANCED ? MODE_ADVANCED : MODE_SIMPLE;
+function defaultPanelPayload() {
+  return {
+    scripts: [{ id: "builtin", name: "Script 1" }],
+    script_id: "builtin",
+    name: "Script 1",
+    body: "",
+  };
 }
 
-function readStoredDisplayEnabled() {
-  const stored = localStorage.getItem(ENABLED_STORAGE_KEY);
-  if (stored === "false") return false;
-  if (stored === "true") return true;
-  return true;
-}
-
-function scriptKey(industry, prospectType, variation) {
-  return `${industry}|${prospectType}|${variation}`;
-}
-
-function selectionFromUi() {
-  const industry = dialerEls("callScriptIndustry")[0]?.value;
-  const prospectType = dialerEls("callScriptProspectType")[0]?.value;
-  const variation = dialerEls("callScriptVariation")[0]?.value;
-  return { industry, prospectType, variation };
-}
-
-function setSelectOptions(select, options, value) {
+function setSelectOptions(select, scripts, activeId) {
   if (!select) return;
-  const normalizedValue = String(value ?? "");
-  select.replaceChildren(...options.map((item) => {
+  const options = [];
+  const createOption = document.createElement("option");
+  createOption.value = CREATE_VALUE;
+  createOption.textContent = "+ New script";
+  options.push(createOption);
+  for (const script of scripts) {
     const option = document.createElement("option");
-    option.value = String(item.key);
-    option.textContent = item.label;
-    return option;
-  }));
-  if (options.some((item) => String(item.key) === normalizedValue)) {
-    select.value = normalizedValue;
+    option.value = String(script.id);
+    option.textContent = script.name || "Script";
+    options.push(option);
+  }
+  select.replaceChildren(...options);
+  const normalized = String(activeId ?? "");
+  if (scripts.some((item) => String(item.id) === normalized)) {
+    select.value = normalized;
   }
 }
 
@@ -93,184 +52,122 @@ function syncEditorsFrom(source) {
   for (const editor of dialerEls("callScriptEditor")) {
     if (editor === source) continue;
     editor.value = source.value;
-    editor.dataset.scriptKey = source.dataset.scriptKey;
     editor.dataset.savedValue = source.dataset.savedValue;
-    editor.dataset.mergedDisplayValue = source.dataset.mergedDisplayValue || "";
+    editor.dataset.scriptId = source.dataset.scriptId;
   }
 }
 
 function syncSelectsFrom(source) {
   if (!source) return;
-  const peerId = source.id;
-  for (const peer of dialerEls(peerId)) {
+  for (const peer of dialerEls("callScriptPicker")) {
     if (peer === source) continue;
     peer.value = source.value;
   }
 }
 
-function isSimpleMode() {
-  return panel.mode === MODE_SIMPLE;
-}
-
-function applyModeChrome() {
-  const filtersBlock = document.getElementById("callScriptFiltersBlock");
-  const simpleBtn = document.getElementById("callScriptModeSimple");
-  const advancedBtn = document.getElementById("callScriptModeAdvanced");
-  const displayToggle = document.getElementById("callScriptDisplayToggle");
-  const advanced = panel.mode === MODE_ADVANCED;
-
-  if (simpleBtn) {
-    simpleBtn.setAttribute("aria-pressed", advanced ? "false" : "true");
-    simpleBtn.classList.toggle("is-active", !advanced);
+function setBodyEditing(enabled) {
+  const editing = Boolean(enabled);
+  panel.bodyEditing = editing;
+  for (const toggle of dialerEls("callScriptEditToggle")) {
+    toggle.setAttribute("aria-pressed", editing ? "true" : "false");
+    toggle.setAttribute("aria-label", editing ? "Stop editing script text" : "Edit script text");
+    toggle.title = editing ? "Done editing" : "Edit script text";
   }
-  if (advancedBtn) {
-    advancedBtn.setAttribute("aria-pressed", advanced ? "true" : "false");
-    advancedBtn.classList.toggle("is-active", advanced);
-  }
-  if (filtersBlock) {
-    if (advanced) {
-      filtersBlock.hidden = false;
-      filtersBlock.open = true;
-    } else {
-      filtersBlock.hidden = true;
-      filtersBlock.open = false;
+  for (const editor of dialerEls("callScriptEditor")) {
+    editor.readOnly = !editing;
+    editor.classList.toggle("call-script-editor-readonly", !editing);
+    if (!editing && document.activeElement === editor) {
+      editor.blur();
     }
   }
-  if (displayToggle && displayToggle.checked !== panel.displayEnabled) {
-    displayToggle.checked = panel.displayEnabled;
-  }
-  for (const editor of dialerEls("callScriptEditor")) {
-    editor.readOnly = !advanced;
-    editor.classList.toggle("call-script-editor-readonly", !advanced);
-    editor.classList.toggle("call-script-editor--advanced-only", !advanced);
-  }
-  const formatted = document.getElementById("callScriptFormatted");
-  if (formatted) {
-    formatted.hidden = advanced;
-    formatted.classList.toggle("call-script-formatted--simple-only", !advanced);
-  }
-  applyDisplayChrome();
 }
 
-function applyDisplayChrome() {
-  const show = panel.displayEnabled;
-  const advanced = panel.mode === MODE_ADVANCED;
-  const formatted = document.getElementById("callScriptFormatted");
-  if (formatted) {
-    formatted.hidden = !show || advanced;
-    formatted.classList.toggle("call-script-formatted-off", !show || advanced);
-  }
-  for (const editor of dialerEls("callScriptEditor")) {
-    editor.hidden = !show || !advanced;
-    editor.classList.toggle("call-script-editor-off", !show || !advanced);
+function syncNameInputsFrom(source) {
+  if (!source) return;
+  for (const input of dialerEls("callScriptName")) {
+    if (input === source) continue;
+    input.value = source.value;
+    input.dataset.savedValue = source.dataset.savedValue;
+    input.dataset.scriptId = source.dataset.scriptId;
   }
 }
 
-function applySimplePanel() {
-  const payload = defaultPanelPayload();
-  panel.industry = payload.industry;
-  panel.prospect_type = payload.prospect_type;
-  panel.variation = payload.variation;
-  panel.body = builtInScriptBody();
-  panel.templateBody = panel.body;
-  panel.industries = payload.industries;
-  panel.prospect_types = payload.prospect_types;
-  panel.variations = payload.variations;
+function applyPanelPayload(payload) {
+  if (!payload) return;
+  panel.scripts = payload.scripts || [];
+  panel.script_id = payload.script_id || "";
+  panel.name = payload.name || "";
+  panel.body = payload.body ?? "";
   panel.loaded = true;
-  for (const select of dialerEls("callScriptIndustry")) {
-    setSelectOptions(select, panel.industries, panel.industry);
-  }
-  for (const select of dialerEls("callScriptProspectType")) {
-    setSelectOptions(select, panel.prospect_types, panel.prospect_type);
-  }
-  for (const select of dialerEls("callScriptVariation")) {
-    setSelectOptions(select, panel.variations, panel.variation);
-  }
-  setDialerText("callScriptSaveState", "");
-  refreshCallScriptMergeDisplay();
-}
 
-function refreshCallScriptMergeDisplay() {
-  if (!panel.loaded) return;
-  const formatted = document.getElementById("callScriptFormatted");
-  if (!panel.displayEnabled) {
-    if (formatted) formatted.innerHTML = "";
-    panel.formattedMerged = "";
-    for (const editor of dialerEls("callScriptEditor")) {
-      if (document.activeElement === editor && !switching) continue;
-      editor.value = "";
-    }
-    return;
+  for (const select of dialerEls("callScriptPicker")) {
+    setSelectOptions(select, panel.scripts, panel.script_id);
   }
-  const lead = activeCallLeadForScript();
-  const template = panel.templateBody ?? panel.body ?? "";
-  const merged = mergeCallScriptWithProspect(template, lead);
-  const key = scriptKey(panel.industry, panel.prospect_type, panel.variation);
-  if (formatted && isSimpleMode() && panel.formattedMerged !== merged) {
-    const scrollTop = formatted.scrollTop;
-    formatted.innerHTML = formatCallScriptHtml(merged);
-    panel.formattedMerged = merged;
-    formatted.scrollTop = scrollTop;
+  for (const input of dialerEls("callScriptName")) {
+    const dirty = input.value !== (input.dataset.savedValue ?? "");
+    if ((document.activeElement === input || dirty) && !switching) {
+      input.dataset.scriptId = panel.script_id;
+      continue;
+    }
+    input.value = panel.name;
+    input.dataset.savedValue = panel.name;
+    input.dataset.scriptId = panel.script_id;
   }
   for (const editor of dialerEls("callScriptEditor")) {
-    if (document.activeElement === editor && !switching) continue;
-    editor.value = merged;
-    editor.dataset.scriptKey = key;
-    editor.dataset.savedValue = template;
-    editor.dataset.mergedDisplayValue = merged;
+    const dirty = editor.value !== (editor.dataset.savedValue ?? "");
+    if ((document.activeElement === editor || dirty) && !switching) {
+      editor.dataset.scriptId = panel.script_id;
+      continue;
+    }
+    editor.value = panel.body;
+    editor.dataset.savedValue = panel.body;
+    editor.dataset.scriptId = panel.script_id;
   }
 }
 
-async function flushSave(editor) {
-  if (!editor || switching || isSimpleMode()) return;
-  const { industry, prospectType, variation } = selectionFromUi();
-  if (!industry || !prospectType || !variation) return;
-  const raw = editor.value;
-  if (raw === editor.dataset.savedValue) return;
-  if (raw === editor.dataset.mergedDisplayValue) return;
+async function flushSave(editor, nameInput) {
+  if (switching) return;
+  const scriptId = editor?.dataset.scriptId || panel.script_id;
+  if (!scriptId) return;
+
+  const body = editor?.value ?? "";
+  const name = nameInput?.value ?? panel.name;
+  const bodyDirty = body !== (editor?.dataset.savedValue ?? "");
+  const nameDirty = name !== (nameInput?.dataset.savedValue ?? "");
+  if (!bodyDirty && !nameDirty) return;
+
   setDialerText("callScriptSaveState", "Saving…");
   try {
     const payload = await postJson("/api/call-script", {
-      industry,
-      prospect_type: prospectType,
-      variation: Number(variation) || variation,
-      body: raw,
+      script_id: scriptId,
+      ...(nameDirty ? { name } : {}),
+      ...(bodyDirty ? { body } : {}),
     });
+    if (bodyDirty && editor) {
+      editor.dataset.savedValue = payload.body ?? body;
+    }
+    if (nameDirty && nameInput) {
+      nameInput.dataset.savedValue = payload.name ?? name;
+    }
     applyPanelPayload(payload);
     setDialerText("callScriptSaveState", "Saved");
     syncEditorsFrom(editor);
+    if (nameInput) syncNameInputsFrom(nameInput);
+    const editorStillDirty = editor && editor.value !== (editor.dataset.savedValue ?? "");
+    const nameStillDirty = nameInput && nameInput.value !== (nameInput.dataset.savedValue ?? "");
+    if (editorStillDirty || nameStillDirty) {
+      queueSave();
+    }
   } catch (error) {
     setDialerText("callScriptSaveState", "Save failed");
     showToast(error.message, true);
   }
 }
 
-function applyPanelPayload(payload) {
-  if (!payload) return;
-  panel.industries = payload.industries || [];
-  panel.prospect_types = payload.prospect_types || [];
-  panel.variations = payload.variations || [];
-  panel.industry = payload.industry || panel.industry;
-  panel.prospect_type = payload.prospect_type || panel.prospect_type;
-  panel.variation = payload.variation ?? panel.variation ?? 1;
-  panel.body = payload.body ?? "";
-  panel.templateBody = panel.body;
-  panel.loaded = true;
-  for (const select of dialerEls("callScriptIndustry")) {
-    setSelectOptions(select, panel.industries, panel.industry);
-  }
-  for (const select of dialerEls("callScriptProspectType")) {
-    setSelectOptions(select, panel.prospect_types, panel.prospect_type);
-  }
-  for (const select of dialerEls("callScriptVariation")) {
-    setSelectOptions(select, panel.variations, panel.variation);
-  }
-  refreshCallScriptMergeDisplay();
-}
-
 export async function loadCallScriptPanel() {
-  if (panel.loading || isSimpleMode()) return;
+  if (panel.loading) return;
   panel.loading = true;
+  setDialerText("callScriptSaveState", "Loading…");
   try {
     const payload = await request("/api/call-script");
     applyPanelPayload(payload);
@@ -284,19 +181,19 @@ export async function loadCallScriptPanel() {
   }
 }
 
-async function changeScriptSelection(industry, prospectType, variation) {
-  if (isSimpleMode()) return;
+async function selectScript(scriptId) {
+  if (!scriptId || scriptId === panel.script_id) return;
   clearTimeout(saveTimer);
+  setBodyEditing(false);
   switching = true;
   const editor = dialerEls("callScriptEditor")[0];
-  if (editor) await flushSave(editor);
+  const nameInput = dialerEls("callScriptName")[0];
+  if (editor || nameInput) {
+    await flushSave(editor, nameInput);
+  }
   setDialerText("callScriptSaveState", "Loading…");
   try {
-    const payload = await postJson("/api/call-script", {
-      industry,
-      prospect_type: prospectType,
-      variation: Number(variation) || variation,
-    });
+    const payload = await postJson("/api/call-script", { script_id: scriptId });
     applyPanelPayload(payload);
     setDialerText("callScriptSaveState", "");
   } catch (error) {
@@ -307,108 +204,119 @@ async function changeScriptSelection(industry, prospectType, variation) {
   }
 }
 
-function setScriptMode(mode, { persist = true } = {}) {
-  const next = mode === MODE_ADVANCED ? MODE_ADVANCED : MODE_SIMPLE;
-  const previous = panel.mode;
-  panel.mode = next;
-  if (persist) localStorage.setItem(MODE_STORAGE_KEY, next);
-  applyModeChrome();
-  if (next === MODE_SIMPLE) {
-    applySimplePanel();
-    return;
+async function createScript() {
+  clearTimeout(saveTimer);
+  setBodyEditing(false);
+  switching = true;
+  const editor = dialerEls("callScriptEditor")[0];
+  const nameInput = dialerEls("callScriptName")[0];
+  if (editor || nameInput) {
+    await flushSave(editor, nameInput);
   }
-  if (previous === MODE_SIMPLE || !panel.loaded) {
-    panel.loaded = false;
-    loadCallScriptPanel();
+  setDialerText("callScriptSaveState", "Creating…");
+  try {
+    const payload = await postJson("/api/call-script", { create: true });
+    applyPanelPayload(payload);
+    setDialerText("callScriptSaveState", "");
+    dialerEls("callScriptName")[0]?.focus();
+    dialerEls("callScriptName")[0]?.select();
+  } catch (error) {
+    showToast(error.message, true);
+    setDialerText("callScriptSaveState", "");
+  } finally {
+    switching = false;
   }
 }
 
-function setScriptDisplayEnabled(enabled, { persist = true } = {}) {
-  panel.displayEnabled = Boolean(enabled);
-  if (persist) {
-    localStorage.setItem(ENABLED_STORAGE_KEY, panel.displayEnabled ? "true" : "false");
+function queueSave() {
+  clearTimeout(saveTimer);
+  setDialerText("callScriptSaveState", "Editing…");
+  saveTimer = setTimeout(() => {
+    const editor = dialerEls("callScriptEditor")[0];
+    const nameInput = dialerEls("callScriptName")[0];
+    flushSave(editor, nameInput);
+  }, 700);
+}
+
+async function toggleBodyEditing() {
+  if (panel.bodyEditing) {
+    clearTimeout(saveTimer);
+    const editor = dialerEls("callScriptEditor")[0];
+    const nameInput = dialerEls("callScriptName")[0];
+    await flushSave(editor, nameInput);
+    setBodyEditing(false);
+    return;
   }
-  applyDisplayChrome();
-  refreshCallScriptMergeDisplay();
+  setBodyEditing(true);
+  const editor = dialerEls("callScriptEditor")[0];
+  editor?.focus();
 }
 
 function bindCallScriptPanelOnce() {
   if (bound) return;
   bound = true;
-  panel.mode = readStoredMode();
-  panel.displayEnabled = readStoredDisplayEnabled();
-  applyModeChrome();
-  if (panel.mode === MODE_SIMPLE) {
-    applySimplePanel();
-  }
+  setBodyEditing(false);
 
-  const simpleBtn = document.getElementById("callScriptModeSimple");
-  const advancedBtn = document.getElementById("callScriptModeAdvanced");
-  const displayToggle = document.getElementById("callScriptDisplayToggle");
-
-  simpleBtn?.addEventListener("click", () => setScriptMode(MODE_SIMPLE));
-  advancedBtn?.addEventListener("click", () => setScriptMode(MODE_ADVANCED));
-  displayToggle?.addEventListener("change", () => {
-    setScriptDisplayEnabled(displayToggle.checked);
-  });
-
-  for (const select of dialerEls("callScriptIndustry")) {
-    select.addEventListener("change", () => {
-      syncSelectsFrom(select);
-      const { prospectType, variation } = selectionFromUi();
-      if (!prospectType || !variation) return;
-      changeScriptSelection(select.value, prospectType, variation);
+  for (const toggle of dialerEls("callScriptEditToggle")) {
+    toggle.addEventListener("click", () => {
+      toggleBodyEditing();
     });
   }
-  for (const select of dialerEls("callScriptProspectType")) {
-    select.addEventListener("change", () => {
+
+  for (const select of dialerEls("callScriptPicker")) {
+    select.addEventListener("change", async () => {
       syncSelectsFrom(select);
-      const { industry, variation } = selectionFromUi();
-      if (!industry || !variation) return;
-      changeScriptSelection(industry, select.value, variation);
+      if (select.value === CREATE_VALUE) {
+        const restoreId = panel.script_id;
+        select.value = restoreId;
+        syncSelectsFrom(select);
+        await createScript();
+        return;
+      }
+      selectScript(select.value);
     });
   }
-  for (const select of dialerEls("callScriptVariation")) {
-    select.addEventListener("change", () => {
-      syncSelectsFrom(select);
-      const { industry, prospectType } = selectionFromUi();
-      if (!industry || !prospectType) return;
-      changeScriptSelection(industry, prospectType, select.value);
+
+  for (const input of dialerEls("callScriptName")) {
+    input.addEventListener("input", () => {
+      syncNameInputsFrom(input);
+      queueSave();
+    });
+    input.addEventListener("blur", () => {
+      clearTimeout(saveTimer);
+      const editor = dialerEls("callScriptEditor")[0];
+      flushSave(editor, input);
     });
   }
+
   for (const editor of dialerEls("callScriptEditor")) {
     editor.addEventListener("input", () => {
-      if (isSimpleMode()) return;
-      if (editor.value !== editor.dataset.mergedDisplayValue) {
-        delete editor.dataset.mergedDisplayValue;
-      }
+      if (editor.readOnly) return;
       syncEditorsFrom(editor);
-      clearTimeout(saveTimer);
-      setDialerText("callScriptSaveState", "Editing…");
-      saveTimer = setTimeout(() => flushSave(editor), 700);
+      queueSave();
     });
     editor.addEventListener("blur", () => {
-      if (isSimpleMode()) return;
+      if (!panel.bodyEditing) return;
+      const next = document.activeElement;
+      if (dialerEls("callScriptEditToggle").some((btn) => btn === next)) return;
       clearTimeout(saveTimer);
-      flushSave(editor);
+      const nameInput = dialerEls("callScriptName")[0];
+      flushSave(editor, nameInput).then(() => setBodyEditing(false));
     });
   }
 }
 
 export function renderCallScriptPanel() {
   bindCallScriptPanelOnce();
-  if (isSimpleMode()) {
-    if (!panel.loaded) applySimplePanel();
-    else refreshCallScriptMergeDisplay();
-    return;
-  }
   if (!panel.loaded && !panel.loading) {
     loadCallScriptPanel();
-    return;
   }
-  refreshCallScriptMergeDisplay();
 }
 
 export function callScriptEditorFocused() {
-  return dialerEls("callScriptEditor").some((editor) => editor === document.activeElement);
+  const focused = document.activeElement;
+  return (
+    dialerEls("callScriptEditor").some((editor) => editor === focused)
+    || dialerEls("callScriptName").some((input) => input === focused)
+  );
 }

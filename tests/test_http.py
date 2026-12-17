@@ -146,10 +146,9 @@ class HttpContractTests(unittest.TestCase):
 
         status, payload, _type = self.json_request("GET", "/api/call-script")
         self.assertEqual(status, 200)
-        self.assertIn("industry", payload)
-        self.assertIn("prospect_type", payload)
-        self.assertIn("variation", payload)
-        self.assertIn("variations", payload)
+        self.assertIn("scripts", payload)
+        self.assertIn("script_id", payload)
+        self.assertIn("name", payload)
         self.assertIn("body", payload)
 
         status, payload, _type = self.json_request("GET", "/api/voice-token")

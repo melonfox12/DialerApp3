@@ -13,35 +13,25 @@ from shared.vocabulary import (
 
 
 class CallScriptsTests(unittest.TestCase):
-    def test_local_script_round_trip_and_prefs(self):
+    def test_script_library_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             store = CallScriptsStore(crm_path=Path(directory) / "crm.json")
-            store.save_prefs(None, "medical", "gatekeeper", 2)
-            store.save_body(None, "medical", "gatekeeper", 2, "Hello gatekeeper v2")
-            store.save_body(None, "dental", "decision_maker", 1, "Hello DM dental v1")
-            prefs = store.load_prefs(None)
-            self.assertEqual(prefs["industry"], "medical")
-            self.assertEqual(prefs["prospect_type"], "gatekeeper")
-            self.assertEqual(prefs["variation"], 2)
-            self.assertEqual(store.load_body(None, "medical", "gatekeeper", 2), "Hello gatekeeper v2")
-            self.assertEqual(store.load_body(None, "dental", "decision_maker", 1), "Hello DM dental v1")
-            self.assertEqual(store.load_body(None, "dental", "decision_maker", 3), "")
-            payload = panel_payload(store, None)
-            self.assertEqual(payload["industry"], "medical")
-            self.assertEqual(payload["prospect_type"], "gatekeeper")
-            self.assertEqual(payload["variation"], 2)
-            self.assertEqual(payload["body"], "Hello gatekeeper v2")
-            self.assertEqual(len(payload["variations"]), 3)
+            state = store.load_library_state(None)
+            first_id = state["active_script_id"]
+            store.save_script_body(None, first_id, "Hello from script one")
+            store.create_script(None, name="Follow-up")
+            state = store.load_library_state(None)
+            second_id = state["active_script_id"]
+            self.assertNotEqual(first_id, second_id)
+            store.save_script_body(None, second_id, "Second body")
+            store.set_active_script(None, first_id)
+            payload = panel_payload(store, None, script_id=first_id)
+            self.assertEqual(payload["body"], "Hello from script one")
+            self.assertEqual(len(payload["scripts"]), 2)
+            names = {item["name"] for item in payload["scripts"]}
+            self.assertIn("Follow-up", names)
 
-    def test_default_selection_is_first_alphabetical(self):
-        with tempfile.TemporaryDirectory() as directory:
-            store = CallScriptsStore(crm_path=Path(directory) / "crm.json")
-            payload = panel_payload(store, None)
-            self.assertEqual(payload["industry"], DEFAULT_CALL_SCRIPT_INDUSTRY)
-            self.assertEqual(payload["prospect_type"], DEFAULT_CALL_SCRIPT_PROSPECT_TYPE)
-            self.assertEqual(payload["variation"], DEFAULT_CALL_SCRIPT_VARIATION)
-
-    def test_panel_payload_includes_builtin_default_body(self):
+    def test_default_library_has_builtin_body(self):
         with tempfile.TemporaryDirectory() as directory:
             store = CallScriptsStore(crm_path=Path(directory) / "crm.json")
             payload = panel_payload(store, None)
@@ -53,6 +43,8 @@ class CallScriptsTests(unittest.TestCase):
             self.assertIn("{{first_name}}", payload["body"])
             self.assertIn("Opener", payload["body"])
             self.assertEqual(payload["body"], expected)
+            self.assertEqual(payload["name"], "Script 1")
+            self.assertTrue(payload["script_id"])
 
     def test_browser_vocabulary_exposes_default_script_body(self):
         vocab = browser_vocabulary()
@@ -64,7 +56,7 @@ class CallScriptsTests(unittest.TestCase):
         self.assertEqual(vocab.get("defaultCallScriptBody"), expected)
         self.assertIn("{{first_name}}", vocab["defaultCallScriptBody"])
 
-    def test_legacy_local_key_maps_to_variation_one(self):
+    def test_legacy_local_scripts_migrate_to_library(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "call_scripts.json"
             path.write_text(
@@ -72,5 +64,13 @@ class CallScriptsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             store = CallScriptsStore(crm_path=path)
-            self.assertEqual(store.load_body(None, "daycare", "decision_maker", 1), "Legacy script")
-            self.assertEqual(store.load_body(None, "daycare", "decision_maker", 2), "")
+            payload = panel_payload(store, None)
+            self.assertEqual(payload["body"], "Legacy script")
+            self.assertEqual(len(payload["scripts"]), 1)
+            store.rename_script(None, payload["script_id"], "Imported legacy")
+            payload = panel_payload(store, None)
+            self.assertEqual(payload["name"], "Imported legacy")
+
+
+if __name__ == "__main__":
+    unittest.main()
