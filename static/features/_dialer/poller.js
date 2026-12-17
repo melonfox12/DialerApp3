@@ -33,11 +33,13 @@ export function processSensoryActivity(activity) {
   }
 }
 
+let lastPollNetworkToastAt = 0;
+
 export async function refreshState() {
   if (S.pollBusy) return;
   S.pollBusy = true;
   try {
-    const live = await request("/api/live");
+    const live = await request("/api/live", { quietNetwork: true });
     const prevVersion = state.leads_version;
     mergeLiveState(live);
     if (S.stopDialingBusy) {
@@ -50,14 +52,14 @@ export async function refreshState() {
       state.stage = "idle";
     }
     if (!Array.isArray(state.leads) || live.leads_version !== prevVersion) {
-      applyLeadsCatalog(await fetchLeadsCatalog());
+      applyLeadsCatalog(await fetchLeadsCatalog({ quietNetwork: true }));
     } else if (Array.isArray(state.leads)) {
       mergeLeadPatch(state.leads, live.active_lead);
       mergeLeadPatch(state.leads, live.pending_outcome);
     }
     if (Date.now() - S.metricsFetchedAt > 15000) {
       S.metricsFetchedAt = Date.now();
-      const metricsResult = await request("/api/metrics").catch(() => null);
+      const metricsResult = await request("/api/metrics", { quietNetwork: true }).catch(() => null);
       if (metricsResult) state.metrics = metricsResult;
     }
     processSensoryActivity(state.activity_log || []);
@@ -66,7 +68,17 @@ export async function refreshState() {
     }
     render();
   } catch (error) {
-    showToast(error.message, true);
+    const message = error?.message || "Poll failed";
+    const offline = /failed to fetch|network error|cannot reach the godial server/i.test(message);
+    if (offline) {
+      const now = Date.now();
+      if (now - lastPollNetworkToastAt > 30_000) {
+        lastPollNetworkToastAt = now;
+        showToast(message, true);
+      }
+    } else {
+      showToast(message, true);
+    }
   } finally {
     S.pollBusy = false;
   }

@@ -152,6 +152,9 @@ def _choose_dialect(text):
     first = next((line for line in sample.splitlines() if line.strip()), "")
     if first.count(dialect.delimiter) == 0 and first.count(",") > 0:
         return csv.excel
+    # Sniffer often sets doublequote=False; that breaks RFC 4180 rows (commas / "" inside quotes).
+    if dialect.delimiter == ",":
+        return csv.excel
     return dialect
 
 

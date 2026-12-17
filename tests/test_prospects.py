@@ -111,6 +111,25 @@ class ManualProspectTests(unittest.TestCase):
         self.assertEqual(lead["city"], "Arlington")
         self.assertEqual(lead["company"], "Engines")
 
+    def test_csv_quoted_scope_with_commas_and_embedded_quotes(self):
+        """Regression: csv.Sniffer must not break GoDial-style quoted Scope notes rows."""
+        header = (
+            "Company,Contact name,Phone,Scope notes,Source,Source file,Call priority\n"
+        )
+        row = (
+            'Acme LLC,Bob,2035550100,'
+            '"Re-roof; use ""Sika Flex"" on chimney, and ridge vent",'
+            'Enfield building permits,Prospect progress - current.xlsx,33\n'
+        )
+        leads, info = parse_csv((header + row).encode("utf-8"))
+        self.assertEqual(info["columns"], header.strip().split(","))
+        self.assertEqual(len(leads), 1)
+        lead = leads[0]
+        self.assertIn("Sika Flex", lead["scope_notes"])
+        self.assertEqual(lead["source"], "Enfield building permits")
+        self.assertEqual(lead["source_file"], "Prospect progress - current.xlsx")
+        self.assertEqual(lead["import_fields"]["call_priority"], "33")
+
     def test_csv_maps_core_headers_and_preserves_extra_columns(self):
         sample = (
             "Prospect,Company,Phone,Custom territory notes,Lot size acres\n"

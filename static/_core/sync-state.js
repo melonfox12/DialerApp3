@@ -81,7 +81,8 @@ export function applyLeadsCatalog(catalog, { append = false } = {}) {
 export async function fetchLeadsCatalog(options = {}) {
   const offset = options.offset ?? 0;
   const limit = options.limit ?? CRM_TABLE_PAGE_SIZE;
-  return request(buildLeadsCatalogUrl(offset, limit));
+  const { quietNetwork = false } = options;
+  return request(buildLeadsCatalogUrl(offset, limit), { quietNetwork });
 }
 
 export async function refreshLeadsIfStale(expectedVersion) {

@@ -31,16 +31,19 @@ export function debugEvent(level, message, detail = "") {
 }
 
 export async function request(path, options = {}) {
-  const headers = { ...(options.headers || {}) };
+  const { quietNetwork = false, ...fetchOptions } = options;
+  const headers = { ...(fetchOptions.headers || {}) };
   if (S.accessToken) headers.Authorization = `Bearer ${S.accessToken}`;
   const sentAuth = Boolean(headers.Authorization);
-  const method = options.method || "GET";
+  const method = fetchOptions.method || "GET";
   let response;
   try {
-    response = await fetch(path, { ...options, headers });
+    response = await fetch(path, { ...fetchOptions, headers });
   } catch (error) {
     const detail = error?.message || "network error";
-    debugEvent("error", `${method} ${path}`, detail);
+    if (!quietNetwork) {
+      debugEvent("error", `${method} ${path}`, detail);
+    }
     if (/failed to fetch/i.test(detail) && path.startsWith("/api/")) {
       throw new Error(
         "Cannot reach the GoDial server. Start server.py and use http://127.0.0.1:8000/",
@@ -68,16 +71,26 @@ export function postJson(path, payload = {}) {
   });
 }
 
+function isOfflineFetchMessage(message) {
+  const text = String(message || "");
+  return /failed to fetch|network error|cannot reach the godial server/i.test(text);
+}
+
 export function bindDebugListeners() {
   window.addEventListener("error", (event) => {
     console.error("Unhandled error:", event.error || event.message);
     debugEvent("error", "unhandled", event.message);
-    showToast(`Unexpected error: ${event.message}`, true);
+    if (!isOfflineFetchMessage(event.message)) {
+      showToast(`Unexpected error: ${event.message}`, true);
+    }
   });
   window.addEventListener("unhandledrejection", (event) => {
     console.error("Unhandled promise rejection:", event.reason);
-    debugEvent("error", "unhandled rejection", event.reason?.message || String(event.reason));
-    showToast(`Unexpected error: ${event.reason?.message || event.reason}`, true);
+    const message = event.reason?.message || String(event.reason);
+    debugEvent("error", "unhandled rejection", message);
+    if (!isOfflineFetchMessage(message)) {
+      showToast(`Unexpected error: ${message}`, true);
+    }
   });
   document.addEventListener("click", (event) => {
     const target = event.target.closest("button, a, summary, [role='button']");
